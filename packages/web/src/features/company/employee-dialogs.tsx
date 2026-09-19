@@ -53,6 +53,7 @@ import { apiErrorText } from "../../lib/api-error";
 import { SEMANTIC_ID_PATTERN } from "../../lib/semantic-id";
 import { formatMoney } from "../../lib/format";
 import { useCompany } from "./company-state";
+import { machineForOrg } from "../../lib/org-machines";
 import { agentDisplayName, useProject } from "../../state/project";
 import { useTheme } from "../../state/theme";
 import { AvatarPicker } from "../../components/ui/avatar-picker";
@@ -155,7 +156,23 @@ function HireForm({
   onHired,
   library,
 }: Omit<HireDialogProps, "open"> & { library: HirePluginItem[] | null }) {
-  const { agents, reloadAgents } = useProject();
+  const project = useProject();
+  // An Agent is per server: an organization on another machine hires THAT machine's Agents.
+  const orgMachine = machineForOrg(projectId, orgId);
+  const [machineAgents, setMachineAgents] = useState<typeof project.agents | null>(null);
+  useEffect(() => {
+    if (orgMachine === null) return;
+    let cancelled = false;
+    setMachineAgents(null);
+    api.listAgents(projectId, orgMachine).then(
+      (res) => !cancelled && setMachineAgents(res.agents),
+      () => !cancelled && setMachineAgents([]),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, orgMachine]);
+  const agents = orgMachine === null ? project.agents : (machineAgents ?? []);
   const { currency } = useTheme();
   const company = useCompany();
 
@@ -265,7 +282,7 @@ function HireForm({
       void company.reloadOrgSessions();
       // The Agent is an employee now (and may be a new one): the Agent list carries every
       // employment mark the shell shows — the Agents page's delete button among them.
-      void reloadAgents().catch(() => undefined);
+      void project.reloadAgents().catch(() => undefined);
       toastSuccess(S.company.chart.hired(hireName));
       setStdioConfirmOpen(false);
       onHired();
