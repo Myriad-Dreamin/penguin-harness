@@ -37,9 +37,9 @@ export interface ModuleMeta {
 
 /** What a @Component declares: a module's meta minus children — a component exports itself.
  *  A @Component implementing `Deps` or `AdditiveFeature` (PRFC-0039) may also carry static
- *  `depMatrix`, `features`, and `deps` metadata projected into `ifaces.json`. */
+ *  `byFeature`, `features`, and `deps` metadata projected into `ifaces.json`. */
 export type ComponentMeta = Omit<ModuleMeta, "children"> & {
-  readonly depMatrix?: readonly ModuleClass[];
+  readonly byFeature?: readonly ModuleClass[];
   readonly features?: Readonly<Record<string, unknown>> | readonly ModuleClass[];
   readonly deps?: ReadonlyArray<{
     readonly package: string;

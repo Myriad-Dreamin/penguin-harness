@@ -14,7 +14,7 @@ export { gixGitEngine, openGixGitEngine } from "./git-engine.js";
 export { loadNative, nativePackageName } from "./binary.js";
 
 @Component({
-  depMatrix: [TargetFeature],
+  byFeature: [TargetFeature],
   deps: [
     { package: "@penguinharness/agent-state-gix-linux-x64-gnu@0.1.0", when: "target:linux-x64-gnu" },
     { package: "@penguinharness/agent-state-gix-linux-x64-musl@0.1.0", when: "target:linux-x64-musl" },

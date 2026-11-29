@@ -50,7 +50,7 @@ export interface PluginTable {
   /** Additive / config features declared by this package (PRFC-0039). */
   features?: Readonly<Record<string, PluginTableFeature>>;
   /** Built-in PartitionFeature namespaces used in `deps[*].when` (PRFC-0039). */
-  depMatrix?: readonly string[];
+  byFeature?: readonly string[];
   /** Conditional or unconditional plugin dependencies projected from `Deps` (PRFC-0039). */
   deps?: readonly PluginTableDep[];
 }
@@ -87,7 +87,7 @@ export function parsePluginTable(text: string, file: string): PluginTable {
     modules?: unknown;
     plugin?: unknown;
     features?: unknown;
-    depMatrix?: unknown;
+    byFeature?: unknown;
     deps?: unknown;
   };
   try {
@@ -112,12 +112,12 @@ export function parsePluginTable(text: string, file: string): PluginTable {
   for (const [name, doc] of Object.entries(table.modules)) {
     manifests[name] = parseManifest(doc, `${file}#modules.${name}`);
   }
-  let depMatrix: string[] | undefined;
-  if (table.depMatrix !== undefined) {
-    if (!names(table.depMatrix)) {
-      throw new Error(`${file}#depMatrix: expected string[]`);
+  let byFeature: string[] | undefined;
+  if (table.byFeature !== undefined) {
+    if (!names(table.byFeature)) {
+      throw new Error(`${file}#byFeature: expected string[]`);
     }
-    depMatrix = table.depMatrix as string[];
+    byFeature = table.byFeature as string[];
   }
   let features: Record<string, PluginTableFeature> | undefined;
   if (table.features !== undefined) {
@@ -169,7 +169,7 @@ export function parsePluginTable(text: string, file: string): PluginTable {
       replaces: (plugin.replaces ?? []) as string[],
     },
     ...(features !== undefined ? { features } : {}),
-    ...(depMatrix !== undefined ? { depMatrix } : {}),
+    ...(byFeature !== undefined ? { byFeature } : {}),
     ...(deps !== undefined ? { deps } : {}),
   };
 }

@@ -1,6 +1,6 @@
 /**
  * Set-theoretic plugin feature primitives (PRFC-0039):
- * - AdditiveFeature (`kind: "additive" | "config"`): union-closed, never enters depMatrix.
+ * - AdditiveFeature (`kind: "additive" | "config"`): union-closed, never enters byFeature.
  * - PartitionFeature: namespaced environment classifier (`TargetFeature`, `OsFeature`, etc.).
  * - Deps: static conditional dependency table projected into `ifaces.json`.
  */
@@ -53,7 +53,7 @@ export interface DepEntry {
 }
 
 export interface DepsMeta {
-  readonly depMatrix?: readonly (abstract new (...args: any[]) => PartitionFeature)[];
+  readonly byFeature?: readonly (abstract new (...args: any[]) => PartitionFeature)[];
   readonly features?: readonly ModuleClass[];
   readonly deps: readonly DepEntry[];
 }

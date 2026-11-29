@@ -1599,15 +1599,15 @@ for (const decl of featureRoleDecls) {
 for (const decl of featureRoleDecls) {
   if (!decl.roles.has("Deps")) continue;
   const localNs = new Map();
-  for (const ref of decl.meta.depMatrix ?? []) {
+  for (const ref of decl.meta.byFeature ?? []) {
     const refName = ref?.$id?.getName?.() ?? ref?.$name;
     const spec = BUILTIN_PARTITIONS.get(refName);
     if (!spec) {
-      errors.push(`${decl.file}: ${decl.className}.depMatrix: '${refName}' is not a built-in PartitionFeature (Phase 1 supports TargetFeature, OsFeature, ArchFeature, LibcFeature)`);
+      errors.push(`${decl.file}: ${decl.className}.byFeature: '${refName}' is not a built-in PartitionFeature (Phase 1 supports TargetFeature, OsFeature, ArchFeature, LibcFeature)`);
       continue;
     }
     if (localNs.has(spec.ns)) {
-      errors.push(`${decl.file}: ${decl.className}.depMatrix: duplicate partition namespace '${spec.ns}'`);
+      errors.push(`${decl.file}: ${decl.className}.byFeature: duplicate partition namespace '${spec.ns}'`);
       continue;
     }
     localNs.set(spec.ns, spec);
@@ -1644,7 +1644,7 @@ for (const decl of featureRoleDecls) {
           if (n.op === "partition") {
             const spec = localNs.get(n.ns);
             if (!spec) {
-              errors.push(`${decl.file}: ${decl.className}.deps[${idx}].when: partition '${n.ns}:${n.value}' is not declared in depMatrix`);
+              errors.push(`${decl.file}: ${decl.className}.deps[${idx}].when: partition '${n.ns}:${n.value}' is not declared in byFeature`);
             } else if (spec.values && !spec.values.has(n.value)) {
               errors.push(`${decl.file}: ${decl.className}.deps[${idx}].when: unknown value '${n.value}' for partition '${n.ns}'`);
             } else if (spec.pattern && !spec.pattern.test(n.value)) {
@@ -1693,7 +1693,7 @@ const body = {
   modules: sortKeys(manifests),
   ...(pluginDecl === null ? {} : { plugin: pluginDecl }),
   ...(Object.keys(projectedFeatures).length > 0 ? { features: sortKeys(projectedFeatures) } : {}),
-  ...(projectedDepMatrix.length > 0 ? { depMatrix: projectedDepMatrix } : {}),
+  ...(projectedDepMatrix.length > 0 ? { byFeature: projectedDepMatrix } : {}),
   ...(projectedDeps.length > 0 ? { deps: projectedDeps } : {}),
 };
 const hash = createHash("sha256").update(JSON.stringify(body)).digest("hex");
