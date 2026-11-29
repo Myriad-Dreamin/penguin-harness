@@ -65,8 +65,42 @@ export {
   unscopedPackageName,
 } from "./plugin/package-json.js";
 export type { NpmPackage } from "./plugin/package-json.js";
-export { IFACES_FILE, packageEntry, readPluginTable } from "./plugin/table.js";
-export type { PluginDeclaration, PluginTable } from "./plugin/table.js";
+export { IFACES_FILE, packageEntry, parsePluginTable, readPluginTable } from "./plugin/table.js";
+export type {
+  PluginDeclaration,
+  PluginTable,
+  PluginTableDep,
+  PluginTableFeature,
+} from "./plugin/table.js";
+export {
+  ArchFeature,
+  createBuiltinPartitionEvaluator,
+  currentHostEnvironment,
+  definePlugin,
+  LibcFeature,
+  OsFeature,
+  TargetFeature,
+} from "./plugin/features.js";
+export type {
+  AdditiveFeature,
+  AdditiveFeatureEntry,
+  DepEntry,
+  Deps,
+  DepsMeta,
+  HostEnvironment,
+  PartitionFeature,
+  PartitionFeatureMeta,
+  PartitionProbeCtx,
+} from "./plugin/features.js";
+export {
+  collectFeatureExprRefs,
+  evaluateFeatureExpr,
+  FeatureExprError,
+  formatFeatureExpr,
+  isValidMarketTag,
+  parseFeatureExpr,
+} from "./plugin/feature-expr.js";
+export type { FeatureEvalEnv, FeatureExpr } from "./plugin/feature-expr.js";
 export { LIBRARY_SLOTS, libraryContributions, slotEntries } from "./plugin/contributions.js";
 export type {
   LibraryContributions,

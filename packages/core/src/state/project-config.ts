@@ -642,9 +642,10 @@ function parseDefaultChat(value: unknown): ProjectChatDefaults | undefined {
  * file — the same sharing rule as projectConfigFromTable, so the two paths can never
  * narrow the block differently.
  */
-/** What a Project asks of one plugin. `version` absent (or `"*"` in the file) means whatever the deployment ships. */
+/** What a Project asks of one plugin. `version` absent (or `"*"` in the file) means whatever the deployment ships; `features` holds user-selected non-built-in features (PRFC-0039). */
 export interface PluginRequirement {
   version?: string;
+  features?: string[];
 }
 
 /** A plugin table: package name → what is asked of it, in the file's order. */
@@ -686,7 +687,8 @@ function isMachineTable(key: string, value: unknown): boolean {
     value !== null &&
     typeof value === "object" &&
     !Array.isArray(value) &&
-    !("version" in value)
+    !("version" in value) &&
+    !("features" in value)
   );
 }
 
@@ -711,12 +713,26 @@ export function parsePluginTable(value: unknown): PluginTable | undefined {
       continue;
     }
     if (spec === null || typeof spec !== "object" || Array.isArray(spec)) continue;
-    const version = (spec as { version?: unknown }).version;
+    const rawSpec = spec as { version?: unknown; features?: unknown };
+    const version = rawSpec.version;
     if (version !== undefined && typeof version !== "string") continue;
-    out[name] =
-      version === undefined || version.trim() === "" || version.trim() === "*"
-        ? {}
-        : { version: version.trim() };
+    const rawFeatures = rawSpec.features;
+    if (
+      rawFeatures !== undefined &&
+      (!Array.isArray(rawFeatures) || !rawFeatures.every((f) => typeof f === "string"))
+    ) {
+      continue;
+    }
+    const features =
+      rawFeatures !== undefined
+        ? [...new Set((rawFeatures as string[]).map((f) => f.trim()).filter((f) => f !== ""))]
+        : undefined;
+    out[name] = {
+      ...(version !== undefined && version.trim() !== "" && version.trim() !== "*"
+        ? { version: version.trim() }
+        : {}),
+      ...(features !== undefined && features.length > 0 ? { features } : {}),
+    };
   }
   return out;
 }
@@ -746,7 +762,14 @@ export function effectivePluginTable(tables: PluginTables, machineId: string | n
 export function pluginTableToToml(
   table: PluginTable,
 ): Record<string, string | { version?: string }> {
-  return Object.fromEntries(Object.entries(table).map(([name, req]) => [name, req.version ?? "*"]));
+  return Object.fromEntries(
+    Object.entries(table).map(([name, req]) => [
+      name,
+      req.features !== undefined && req.features.length > 0
+        ? { version: req.version ?? "*", features: [...req.features] }
+        : (req.version ?? "*"),
+    ]),
+  );
 }
 
 /**

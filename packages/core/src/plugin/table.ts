@@ -23,6 +23,22 @@ export interface PluginDeclaration {
   replaces: readonly string[];
 }
 
+/** One static dependency entry projected into `ifaces.json#deps` (PRFC-0039). */
+export interface PluginTableDep {
+  package: string;
+  when?: string;
+  features?: readonly string[];
+}
+
+/** One static additive/config feature entry projected into `ifaces.json#features` (PRFC-0039). */
+export interface PluginTableFeature {
+  kind: "additive" | "config";
+  default?: boolean;
+  title?: string;
+  titleZh?: string;
+  ifaces?: readonly string[];
+}
+
 /** A package's table, read and checked. */
 export interface PluginTable {
   /** The `ifaces.json` it was read from. */
@@ -31,6 +47,12 @@ export interface PluginTable {
   manifests: ManifestTable;
   /** What the default export names: the modules added and the nodes stood in for. */
   plugin: PluginDeclaration;
+  /** Additive / config features declared by this package (PRFC-0039). */
+  features?: Readonly<Record<string, PluginTableFeature>>;
+  /** Built-in PartitionFeature namespaces used in `deps[*].when` (PRFC-0039). */
+  depMatrix?: readonly string[];
+  /** Conditional or unconditional plugin dependencies projected from `Deps` (PRFC-0039). */
+  deps?: readonly PluginTableDep[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -51,7 +73,23 @@ export function readPluginTable(dir: string): PluginTable | null {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw err;
   }
-  let table: { ifaces?: unknown; types?: unknown; modules?: unknown; plugin?: unknown };
+  return parsePluginTable(text, file);
+}
+
+/**
+ * Parses a raw `ifaces.json` text (either read from disk or fetched from an Index Server)
+ * into a validated {@link PluginTable}.
+ */
+export function parsePluginTable(text: string, file: string): PluginTable {
+  let table: {
+    ifaces?: unknown;
+    types?: unknown;
+    modules?: unknown;
+    plugin?: unknown;
+    features?: unknown;
+    depMatrix?: unknown;
+    deps?: unknown;
+  };
   try {
     table = JSON.parse(text) as typeof table;
   } catch {
@@ -74,6 +112,54 @@ export function readPluginTable(dir: string): PluginTable | null {
   for (const [name, doc] of Object.entries(table.modules)) {
     manifests[name] = parseManifest(doc, `${file}#modules.${name}`);
   }
+  let depMatrix: string[] | undefined;
+  if (table.depMatrix !== undefined) {
+    if (!names(table.depMatrix)) {
+      throw new Error(`${file}#depMatrix: expected string[]`);
+    }
+    depMatrix = table.depMatrix as string[];
+  }
+  let features: Record<string, PluginTableFeature> | undefined;
+  if (table.features !== undefined) {
+    if (!isRecord(table.features)) {
+      throw new Error(`${file}#features: expected object`);
+    }
+    features = {};
+    for (const [fname, raw] of Object.entries(table.features)) {
+      if (!isRecord(raw) || (raw.kind !== "additive" && raw.kind !== "config")) {
+        throw new Error(`${file}#features.${fname}: expected { kind: "additive" | "config" }`);
+      }
+      features[fname] = {
+        kind: raw.kind,
+        ...(typeof raw.default === "boolean" ? { default: raw.default } : {}),
+        ...(typeof raw.title === "string" ? { title: raw.title } : {}),
+        ...(typeof raw.titleZh === "string" ? { titleZh: raw.titleZh } : {}),
+        ...(names(raw.ifaces) ? { ifaces: raw.ifaces as string[] } : {}),
+      };
+    }
+  }
+  let deps: PluginTableDep[] | undefined;
+  if (table.deps !== undefined) {
+    if (!Array.isArray(table.deps)) {
+      throw new Error(`${file}#deps: expected array`);
+    }
+    deps = table.deps.map((raw, i) => {
+      if (!isRecord(raw) || typeof raw.package !== "string" || raw.package.trim() === "") {
+        throw new Error(`${file}#deps[${i}]: expected { package: string }`);
+      }
+      if (raw.when !== undefined && typeof raw.when !== "string") {
+        throw new Error(`${file}#deps[${i}].when: expected string`);
+      }
+      if (raw.features !== undefined && !names(raw.features)) {
+        throw new Error(`${file}#deps[${i}].features: expected string[]`);
+      }
+      return {
+        package: raw.package,
+        ...(typeof raw.when === "string" ? { when: raw.when } : {}),
+        ...(Array.isArray(raw.features) ? { features: raw.features as string[] } : {}),
+      };
+    });
+  }
   return {
     file,
     ifaces: { ifaces: table.ifaces, types: table.types } as IfaceTable,
@@ -82,6 +168,9 @@ export function readPluginTable(dir: string): PluginTable | null {
       modules: (plugin.modules ?? []) as string[],
       replaces: (plugin.replaces ?? []) as string[],
     },
+    ...(features !== undefined ? { features } : {}),
+    ...(depMatrix !== undefined ? { depMatrix } : {}),
+    ...(deps !== undefined ? { deps } : {}),
   };
 }
 

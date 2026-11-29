@@ -48,6 +48,12 @@ export interface IndexDocumentEntry {
   updatedAt?: number;
   /** `sha512-<base64>` of the tarball the row's channel serves. */
   integrity?: string;
+  /** URL of the package's extracted `ifaces.json` served by the Index Server (PRFC-0039). */
+  ifaces?: string;
+  /** `sha512-<base64>` of the extracted `ifaces.json` so pre-install resolution is tamper-proof. */
+  ifacesIntegrity?: string;
+  /** Flat atomic discovery tags (`"internal"`, `"target:linux-x64"`, ...); discovery filter only, never an install gate (PRFC-0039). */
+  tags?: string[];
   channels?: IndexDocumentChannel[];
 }
 
@@ -80,11 +86,27 @@ function entryFault(value: unknown): string | null {
     "shortDescription",
     "shortDescriptionZh",
     "icon",
+    "ifaces",
   ] as const) {
     if (e[key] !== undefined && typeof e[key] !== "string") return `"${key}" is not a string`;
   }
-  for (const key of ["keywords", "categories", "sandboxDefaultFor"] as const) {
+  for (const key of ["keywords", "categories", "sandboxDefaultFor", "tags"] as const) {
     if (e[key] !== undefined && !isStringArray(e[key])) return `"${key}" is not a list of strings`;
+  }
+  if (e.tags !== undefined) {
+    for (const [ti, tag] of (e.tags as string[]).entries()) {
+      if (tag === "internal") continue;
+      if (/[&|!()\s]/.test(tag) || !/^[a-z][a-z0-9-]{0,31}:[a-z0-9][a-z0-9._-]{0,63}$/.test(tag)) {
+        return `tags[${ti}] (${JSON.stringify(tag)}) is not a valid flat atomic tag`;
+      }
+    }
+  }
+  if (
+    e.ifacesIntegrity !== undefined &&
+    (typeof e.ifacesIntegrity !== "string" ||
+      !/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(e.ifacesIntegrity))
+  ) {
+    return `"ifacesIntegrity" is not sha512-<base64>`;
   }
   if (e.updatedAt !== undefined && typeof e.updatedAt !== "number") {
     return `"updatedAt" is not a number`;

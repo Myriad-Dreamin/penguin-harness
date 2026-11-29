@@ -77,6 +77,35 @@ export type * from "./agent-state.js";
 export type * from "./git.js";
 export type * from "./languages.js";
 export type * from "./library.js";
+export {
+  ArchFeature,
+  createBuiltinPartitionEvaluator,
+  currentHostEnvironment,
+  definePlugin,
+  LibcFeature,
+  OsFeature,
+  TargetFeature,
+} from "./features.js";
+export type {
+  AdditiveFeature,
+  AdditiveFeatureEntry,
+  DepEntry,
+  Deps,
+  DepsMeta,
+  HostEnvironment,
+  PartitionFeature,
+  PartitionFeatureMeta,
+  PartitionProbeCtx,
+} from "./features.js";
+export {
+  collectFeatureExprRefs,
+  evaluateFeatureExpr,
+  FeatureExprError,
+  formatFeatureExpr,
+  isValidMarketTag,
+  parseFeatureExpr,
+} from "./feature-expr.js";
+export type { FeatureEvalEnv, FeatureExpr } from "./feature-expr.js";
 
 /**
  * What a plugin package's default export is.

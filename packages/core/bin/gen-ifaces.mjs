@@ -199,6 +199,7 @@ const moduleNameByClassName = new Map();
 let moduleNameBySymbol = new Map();
 // Children whose symbol has not resolved yet; finished after every project is read.
 const pendingChildren = [];
+const featureRoleDecls = [];
 /** Every project's @Module / @Component classes, keyed by class symbol; read after the loop. */
 const moduleClasses = new Map(); // class symbol → { node, meta, file }
 // Named nodes and manifest owners, across ALL projects: the naming and manifest loops run
@@ -520,6 +521,14 @@ for (const project of projects) {
     for (const st of sf.statements) {
       if (!ts.isExportAssignment(st) || st.isExportEquals) continue;
       let literal = unwrap(st.expression);
+      if (
+        ts.isCallExpression(literal) &&
+        ts.isIdentifier(literal.expression) &&
+        literal.expression.text === "definePlugin" &&
+        literal.arguments.length === 1
+      ) {
+        literal = unwrap(literal.arguments[0]);
+      }
       if (ts.isIdentifier(literal)) {
         const sym0 = checker.getSymbolAtLocation(literal);
         const sym =
@@ -1244,11 +1253,18 @@ for (const project of projects) {
       m.provides[className] = componentKeyBySymbol.get(sym);
       // `implements Users`: the component declares the mechanism it implements; the
       // provision is the same instance under the interface's name.
+      const FEATURE_ROLES = new Set(["Deps", "AdditiveFeature", "PartitionFeature"]);
+      const classRoles = new Set();
       for (const clause of node.heritageClauses ?? []) {
         if (clause.token !== ts.SyntaxKind.ImplementsKeyword) continue;
         for (const t of clause.types) {
           const s0 = checker.getSymbolAtLocation(t.expression);
           const isym = s0 && s0.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(s0) : s0;
+          const roleName = isym?.getName?.() ?? t.expression.getText();
+          if (FEATURE_ROLES.has(roleName)) {
+            classRoles.add(roleName);
+            continue;
+          }
           const idecl = isym?.declarations?.find((d) => isInterfaceClassDecl(d));
           if (!idecl) {
             errors.push(
@@ -1258,6 +1274,9 @@ for (const project of projects) {
           }
           m.provides[isym.getName()] = keyOf(isym, idecl);
         }
+      }
+      if (classRoles.size > 0) {
+        featureRoleDecls.push({ className, file, roles: classRoles, meta, sym });
       }
       if (meta.children !== undefined)
         errors.push(`${file}: a @Component has no children — it exports itself`);
@@ -1414,6 +1433,246 @@ for (const w of warnings) console.warn(`gen-ifaces: warning: ${w}`);
 // @Component class is refused. The component implements an interface class; require that.
 for (const dep of implementationDeps)
   errors.push(`${dep}: a @Use field names an implementation; require the interface it implements`);
+
+// ---- PRFC-0039: project AdditiveFeature / Deps into top-level ifaces.json ----
+const BUILTIN_PARTITIONS = new Map([
+  ["TargetFeature", { ns: "target", pattern: /^[a-z0-9]+-[a-z0-9]+(?:-(?:gnu|musl))?$/ }],
+  ["OsFeature", { ns: "os", values: new Set(["linux", "darwin", "win32", "posix"]) }],
+  ["ArchFeature", { ns: "arch", values: new Set(["x64", "arm64"]) }],
+  ["LibcFeature", { ns: "libc", values: new Set(["gnu", "musl"]) }],
+]);
+const EXACT_DEP_PKG =
+  /^((?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*)@(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z.-]+)?)$/;
+const FE_NS = /^[a-z][a-z0-9-]{0,31}$/;
+const FE_VAL = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const FE_IDENT = /^[a-z][a-z0-9-]{0,63}$/;
+const FE_RESERVED = new Set(["and", "or", "not", "true", "false"]);
+const FE_OPS = new Set(["&", "|", "!", "(", ")", ":"]);
+
+function parseFe(input) {
+  if (Array.isArray(input)) {
+    if (input.length === 0) throw new Error("FeatureExpr array cannot be empty");
+    const parts = input.map((x) => {
+      if (typeof x !== "string") throw new Error("FeatureExpr array items must be strings");
+      return parseFe(x);
+    });
+    if (parts.length === 1) return parts[0];
+    return { op: "and", args: parts.flatMap((p) => (p.op === "and" ? p.args : [p])) };
+  }
+  if (typeof input !== "string" || input.trim() === "") throw new Error("FeatureExpr cannot be empty");
+  if (input.length > 256) throw new Error("FeatureExpr exceeds 256 characters");
+  const toks = [];
+  let i = 0;
+  while (i < input.length) {
+    const ch = input[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === "(" || ch === ")" || ch === "!") { toks.push({ kind: ch, pos: i }); i++; continue; }
+    if (ch === "&") {
+      if (input[i + 1] !== "&") throw new Error(`Unexpected '&' at ${i}; use '&&'`);
+      toks.push({ kind: "&&", pos: i }); i += 2; continue;
+    }
+    if (ch === "|") {
+      if (input[i + 1] !== "|") throw new Error(`Unexpected '|' at ${i}; use '||'`);
+      toks.push({ kind: "||", pos: i }); i += 2; continue;
+    }
+    if (ch === ":") throw new Error(`Unexpected ':' at ${i}`);
+    const s = i;
+    while (i < input.length && !/\s/.test(input[i]) && !FE_OPS.has(input[i])) i++;
+    const w = input.slice(s, i);
+    if (input[i] === ":") {
+      if (FE_RESERVED.has(w) || !FE_NS.test(w)) throw new Error(`Invalid partition namespace '${w}'`);
+      i++;
+      if (i >= input.length || /\s/.test(input[i]) || FE_OPS.has(input[i]))
+        throw new Error(`Missing partition value after '${w}:'`);
+      const vs = i;
+      while (i < input.length && !/\s/.test(input[i]) && !FE_OPS.has(input[i])) i++;
+      const v = input.slice(vs, i);
+      if (input[i] === ":") throw new Error(`Unexpected extra ':' in '${w}:${v}:'`);
+      if (!FE_VAL.test(v)) throw new Error(`Invalid partition value '${v}'`);
+      toks.push({ kind: "partition", ns: w, value: v, pos: s });
+      continue;
+    }
+    if (FE_RESERVED.has(w)) throw new Error(`Reserved word '${w}' is not allowed in FeatureExpr`);
+    if (!FE_IDENT.test(w)) throw new Error(`Invalid identifier '${w}'`);
+    toks.push({ kind: "ident", name: w, pos: s });
+  }
+  toks.push({ kind: "eof", pos: input.length });
+  let pos = 0, nodes = 0, depth = 0;
+  const peek = () => toks[pos];
+  const bump = () => toks[pos++];
+  const count = () => { if (++nodes > 32) throw new Error("FeatureExpr exceeds 32 AST nodes"); };
+  const parseOr = () => {
+    const args = [parseAnd()];
+    while (peek().kind === "||") { bump(); args.push(parseAnd()); }
+    if (args.length === 1) return args[0];
+    count(); return { op: "or", args };
+  };
+  const parseAnd = () => {
+    const args = [parseUnary()];
+    while (peek().kind === "&&") { bump(); args.push(parseUnary()); }
+    if (args.length === 1) return args[0];
+    count(); return { op: "and", args };
+  };
+  const parseUnary = () => {
+    if (peek().kind === "!") {
+      bump();
+      if (peek().kind === "!") throw new Error("Double negation '!!' is forbidden");
+      const arg = parsePrimary();
+      count(); return { op: "not", arg };
+    }
+    return parsePrimary();
+  };
+  const parsePrimary = () => {
+    const tok = peek();
+    if (tok.kind === "(") {
+      bump();
+      if (++depth > 8) throw new Error("FeatureExpr exceeds nesting depth 8");
+      if (peek().kind === ")") throw new Error("Empty parentheses '()'");
+      const inner = parseOr();
+      if (peek().kind !== ")") throw new Error("Unclosed '('");
+      bump(); depth--;
+      return inner;
+    }
+    if (tok.kind === "partition") { bump(); count(); return { op: "partition", ns: tok.ns, value: tok.value }; }
+    if (tok.kind === "ident") { bump(); count(); return { op: "additive", name: tok.name }; }
+    throw new Error(`Unexpected token '${tok.kind}' at ${tok.pos}`);
+  };
+  const ast = parseOr();
+  if (peek().kind !== "eof") throw new Error(`Unexpected trailing token '${peek().kind}'`);
+  return ast;
+}
+
+function formatFe(e) {
+  if (e.op === "partition") return `${e.ns}:${e.value}`;
+  if (e.op === "additive") return e.name;
+  if (e.op === "not") {
+    const inner = formatFe(e.arg);
+    return e.arg.op === "and" || e.arg.op === "or" ? `!(${inner})` : `!${inner}`;
+  }
+  if (e.op === "and") return e.args.map((a) => (a.op === "or" ? `(${formatFe(a)})` : formatFe(a))).join(" && ");
+  return e.args.map((a) => formatFe(a)).join(" || ");
+}
+
+const projectedFeatures = {};
+const projectedDepMatrix = [];
+const projectedDeps = [];
+
+// Pass 1: collect AdditiveFeature classes
+const additiveFeaturesByClass = new Map();
+for (const decl of featureRoleDecls) {
+  if (!decl.roles.has("AdditiveFeature")) continue;
+  const rawFeatures = decl.meta.features;
+  if (!rawFeatures || typeof rawFeatures !== "object" || Array.isArray(rawFeatures)) {
+    errors.push(`${decl.file}: ${decl.className} implements AdditiveFeature but has no @Component({ features: { ... } })`);
+    continue;
+  }
+  const namesHere = new Set();
+  for (const [fname, entry] of Object.entries(rawFeatures)) {
+    if (FE_RESERVED.has(fname) || !FE_IDENT.test(fname)) {
+      errors.push(`${decl.file}: ${decl.className}.features.${fname}: invalid feature name`);
+      continue;
+    }
+    if (!entry || typeof entry !== "object" || (entry.kind !== "additive" && entry.kind !== "config")) {
+      errors.push(`${decl.file}: ${decl.className}.features.${fname}: kind must be "additive" or "config"`);
+      continue;
+    }
+    if (entry.kind === "config" && entry.ifaces !== undefined) {
+      errors.push(`${decl.file}: ${decl.className}.features.${fname}: kind "config" cannot declare ifaces`);
+      continue;
+    }
+    const out = { kind: entry.kind };
+    if (typeof entry.default === "boolean") out.default = entry.default;
+    if (typeof entry.title === "string") out.title = entry.title;
+    if (typeof entry.titleZh === "string") out.titleZh = entry.titleZh;
+    if (Array.isArray(entry.ifaces)) {
+      out.ifaces = entry.ifaces
+        .map((ref) => ref?.$id?.getName?.() ?? ref?.$name)
+        .filter((x) => typeof x === "string");
+    }
+    projectedFeatures[fname] = out;
+    namesHere.add(fname);
+  }
+  additiveFeaturesByClass.set(decl.className, namesHere);
+}
+
+// Pass 2: collect Deps classes
+for (const decl of featureRoleDecls) {
+  if (!decl.roles.has("Deps")) continue;
+  const localNs = new Map();
+  for (const ref of decl.meta.depMatrix ?? []) {
+    const refName = ref?.$id?.getName?.() ?? ref?.$name;
+    const spec = BUILTIN_PARTITIONS.get(refName);
+    if (!spec) {
+      errors.push(`${decl.file}: ${decl.className}.depMatrix: '${refName}' is not a built-in PartitionFeature (Phase 1 supports TargetFeature, OsFeature, ArchFeature, LibcFeature)`);
+      continue;
+    }
+    if (localNs.has(spec.ns)) {
+      errors.push(`${decl.file}: ${decl.className}.depMatrix: duplicate partition namespace '${spec.ns}'`);
+      continue;
+    }
+    localNs.set(spec.ns, spec);
+    if (!projectedDepMatrix.includes(spec.ns)) projectedDepMatrix.push(spec.ns);
+  }
+  const localAdditives = new Set();
+  for (const ref of decl.meta.features ?? []) {
+    const refName = ref?.$id?.getName?.() ?? ref?.$name;
+    const set = additiveFeaturesByClass.get(refName);
+    if (!set) {
+      errors.push(`${decl.file}: ${decl.className}.features: '${refName}' is not an AdditiveFeature class of this package`);
+      continue;
+    }
+    for (const n of set) localAdditives.add(n);
+  }
+  if (!Array.isArray(decl.meta.deps)) {
+    errors.push(`${decl.file}: ${decl.className} implements Deps but has no deps array`);
+    continue;
+  }
+  for (const [idx, entry] of decl.meta.deps.entries()) {
+    if (!entry || typeof entry !== "object" || typeof entry.package !== "string") {
+      errors.push(`${decl.file}: ${decl.className}.deps[${idx}]: expected { package: "name@version" }`);
+      continue;
+    }
+    if (!EXACT_DEP_PKG.test(entry.package)) {
+      errors.push(`${decl.file}: ${decl.className}.deps[${idx}].package '${entry.package}' must be an exact name@version (no semver ranges)`);
+      continue;
+    }
+    const out = { package: entry.package };
+    if (entry.when !== undefined) {
+      try {
+        const ast = parseFe(entry.when);
+        const walk = (n) => {
+          if (n.op === "partition") {
+            const spec = localNs.get(n.ns);
+            if (!spec) {
+              errors.push(`${decl.file}: ${decl.className}.deps[${idx}].when: partition '${n.ns}:${n.value}' is not declared in depMatrix`);
+            } else if (spec.values && !spec.values.has(n.value)) {
+              errors.push(`${decl.file}: ${decl.className}.deps[${idx}].when: unknown value '${n.value}' for partition '${n.ns}'`);
+            } else if (spec.pattern && !spec.pattern.test(n.value)) {
+              errors.push(`${decl.file}: ${decl.className}.deps[${idx}].when: invalid value '${n.value}' for partition '${n.ns}'`);
+            }
+          } else if (n.op === "additive") {
+            if (!localAdditives.has(n.name)) {
+              errors.push(`${decl.file}: ${decl.className}.deps[${idx}].when: additive feature '${n.name}' is not declared in features`);
+            }
+          } else if (n.op === "not") {
+            walk(n.arg);
+          } else {
+            for (const c of n.args) walk(c);
+          }
+        };
+        walk(ast);
+        out.when = formatFe(ast);
+      } catch (err) {
+        errors.push(`${decl.file}: ${decl.className}.deps[${idx}].when: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (Array.isArray(entry.features) && entry.features.length > 0) {
+      out.features = entry.features.filter((x) => typeof x === "string");
+    }
+    projectedDeps.push(out);
+  }
+}
+
 if (errors.length > 0) {
   for (const e of errors) console.error(`gen-ifaces: error: ${e}`);
   process.exit(1);
@@ -1433,6 +1692,9 @@ const body = {
   types: sortKeys(types),
   modules: sortKeys(manifests),
   ...(pluginDecl === null ? {} : { plugin: pluginDecl }),
+  ...(Object.keys(projectedFeatures).length > 0 ? { features: sortKeys(projectedFeatures) } : {}),
+  ...(projectedDepMatrix.length > 0 ? { depMatrix: projectedDepMatrix } : {}),
+  ...(projectedDeps.length > 0 ? { deps: projectedDeps } : {}),
 };
 const hash = createHash("sha256").update(JSON.stringify(body)).digest("hex");
 const text = `${JSON.stringify({ hash, ...body }, null, 1)}\n`;
