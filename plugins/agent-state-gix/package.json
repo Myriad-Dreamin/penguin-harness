@@ -35,10 +35,10 @@
   },
   "files": [
     "dist",
-    "native/index.node",
     "README.md",
     "icon.svg",
-    "ifaces.json"
+    "ifaces.json",
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public"
@@ -47,7 +47,8 @@
     "build:native": "node scripts/stage-native.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "build": "node ../../scripts/gen-ifaces.mjs --project tsconfig.json --out ifaces.json && tsup"
+    "build": "node ../../scripts/gen-ifaces.mjs --project tsconfig.json --out ifaces.json && tsup",
+    "pack:dist": "node scripts/pack-dist.mjs"
   },
   "devDependencies": {
     "@penguinharness/agent-state-git": "workspace:*",

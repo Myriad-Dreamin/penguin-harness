@@ -1,22 +1,28 @@
 /**
  * @penguinharness/agent-state-gix — gitoxide for the Agent State repository.
  *
- * It compiles against `@prismshadow/penguin-core/plugin` alone and contributes one engine to
- * the server's `AgentStateHistoryModule.engines` slot.
- *
- * Contributes `gixGitEngine` (implementing the unified `GitEngine` / `GitRepo` contract in
- * `./git-engine.ts`): HEAD resolution, tree listing, history walks, tree extraction, and atomic
- * CAS commits all run in native code through gitoxide, in-process — no Git process and no
- * packaged Git to ship. Its commits are the same bytes the real-Git engines write, so the
- * repository never notices which one wrote.
+ * Facade plugin (PRFC-0039): ships pure JS + `ifaces.json` and declares its platform-specific
+ * native backing packages via `TargetFeature`. The installing machine expands `ifaces.json`
+ * statically before download and installs only the backing package matching its target triple.
  */
-import { Bind, Component } from "@prismshadow/penguin-core/plugin";
-import type { GitEngineSource, Plugin } from "@prismshadow/penguin-core/plugin";
+import { Bind, Component, definePlugin, TargetFeature } from "@prismshadow/penguin-core/plugin";
+import type { Deps, GitEngineSource } from "@prismshadow/penguin-core/plugin";
 import { openGixGitEngine } from "./git-engine.js";
 
 export { gixEngine, openGixEngine } from "./engine.js";
 export { gixGitEngine, openGixGitEngine } from "./git-engine.js";
-export { loadNative } from "./binary.js";
+export { loadNative, nativePackageName } from "./binary.js";
+
+@Component({
+  depMatrix: [TargetFeature],
+  deps: [
+    { package: "@penguinharness/agent-state-gix-linux-x64-gnu@0.1.0", when: "target:linux-x64-gnu" },
+    { package: "@penguinharness/agent-state-gix-linux-x64-musl@0.1.0", when: "target:linux-x64-musl" },
+    { package: "@penguinharness/agent-state-gix-darwin-arm64@0.1.0", when: "target:darwin-arm64" },
+    { package: "@penguinharness/agent-state-gix-win32-x64@0.1.0", when: "target:win32-x64" },
+  ],
+})
+export class AgentStateGixDeps implements Deps {}
 
 @Component({
   contributes: {
@@ -47,5 +53,6 @@ export class AgentStateGix {
   }
 }
 
-const plugin: Plugin = { modules: [AgentStateGix] };
-export default plugin;
+export default definePlugin({
+  modules: [AgentStateGix, AgentStateGixDeps],
+});

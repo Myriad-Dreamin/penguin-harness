@@ -95,16 +95,44 @@ export interface Native {
   readObjects(gitdir: string, oids: string[]): Promise<Array<Uint8Array | null>>;
 }
 
-const addonPath = path.join(root, "native", "index.node");
+const localAddonPath = path.join(root, "native", "index.node");
+
+function hostTargetTriple(): string {
+  const base = `${process.platform}-${process.arch}`;
+  if (process.platform !== "linux") return base;
+  try {
+    const report = process.report?.getReport?.() as
+      | { header?: { glibcVersionRuntime?: string } }
+      | undefined;
+    return `${base}-${report?.header?.glibcVersionRuntime ? "gnu" : "musl"}`;
+  } catch {
+    return `${base}-musl`;
+  }
+}
+
+/** Backing package name holding this platform's compiled `index.node` addon. */
+export function nativePackageName(): string {
+  return `@penguinharness/agent-state-gix-${hostTargetTriple()}`;
+}
 
 export function loadNative(): Native {
-  return require(addonPath) as Native;
+  if (fs.existsSync(localAddonPath)) {
+    return require(localAddonPath) as Native;
+  }
+  const backingPkg = nativePackageName();
+  try {
+    return require(backingPkg) as Native;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `@penguinharness/agent-state-gix: failed to load native addon from '${localAddonPath}' or backing package '${backingPkg}': ${detail}`,
+    );
+  }
 }
 
 export function tryLoadNative(): Native | null {
-  if (!fs.existsSync(addonPath)) return null;
   try {
-    return require(addonPath) as Native;
+    return loadNative();
   } catch {
     return null;
   }
