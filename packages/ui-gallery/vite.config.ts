@@ -34,7 +34,7 @@ import { RSI_WORKBENCH_SEEDS, rsiWorkbenchSeedsDir } from "./src/app/mock/rsi-wo
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import { STATIC_BOOT_SCRIPT } from "../ui/src/boot";
-import { penguinUi } from "../ui/src/vite-plugin";
+import { penguinUi, pluginCssLayer } from "../ui/src/vite-plugin";
 import { dropNonWoff2FontSources, libraryWebAliases } from "../web/vite.config";
 import { storageSeedScript } from "./src/app/frame";
 import { workbenchAssets } from "./src/app/mock/workbench-assets";
@@ -140,6 +140,7 @@ export default defineConfig({
     mockWebNetwork(),
     workbenchAssets(),
     react(),
+    pluginCssLayer(),
     tailwindcss(),
     penguinUi(),
     katexWoff2Only(),

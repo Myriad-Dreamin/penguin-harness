@@ -24,7 +24,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
-import { dropNonWoff2FontSources, penguinUi } from "../ui/src/vite-plugin";
+import { dropNonWoff2FontSources, penguinUi, pluginCssLayer } from "../ui/src/vite-plugin";
 import { WEB_APP_CSP } from "../../library/http/src/page-csp";
 import { penguinManifest } from "./scripts/penguin-manifest";
 import { penguinSharedRuntime } from "./scripts/plugin-shared-runtime";
@@ -184,6 +184,7 @@ export default defineConfig({
     penguinUi({ workbenchRuntime: true }),
     penguinSharedRuntime(),
     react(),
+    pluginCssLayer(),
     tailwindcss(),
     katexWoff2Only(),
   ],

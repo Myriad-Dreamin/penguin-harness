@@ -3,11 +3,10 @@
  * caption, eyebrow, mono and label roles, and `InlineCode` for a code span in running text.
  *
  * Every size, line height, weight, tracking, case and face comes from the theme's rung tokens
- * (`--ui-h<n>-*`, `--ui-text-*`), written as utilities rather than inline styles on purpose: a
- * theme's hook recipe (`ui-display`, `ui-eyebrow`, in the `ui-theme` layer after the utilities)
- * must be able to restyle what the rung set, and an inline style would out-rank it. The rung is the
- * look — a caller wanting a bigger title picks a lower level, not a size class — and a caller's
- * `className` adds layout and ink.
+ * (`--ui-h<n>-*`, `--ui-text-*`), never inline styles: a theme's hook recipe (`ui-display`,
+ * `ui-eyebrow`, in the `ui-theme` layer) must be able to restyle what the rung set. `Text` renders
+ * via `typography.css` (`@layer components`), so plugins can express semantic tone, weight, mono,
+ * tabular figures and truncation without depending on Tailwind utilities.
  *
  * Two hooks ride on these: `Heading level={1} display` is the page's one display title
  * (`ui-display`), and `Text variant="eyebrow"` is a group label (`ui-eyebrow`) — which names the
@@ -66,40 +65,58 @@ export function Heading({
 }
 
 export type TextVariant = "body" | "small" | "caption" | "eyebrow" | "mono" | "label";
+export type TextTone = "default" | "emphasis" | "muted" | "subtle";
+export type TextWeight = "normal" | "medium" | "semibold";
 
-/**
- * - `body` — the body rung, in the ink around it.
- * - `small` — the small rung, in the ink around it.
- * - `caption` — the caption rung in the muted ink: a note under a figure or a control.
- * - `eyebrow` — a group label on the h6 rung (`ui-eyebrow`), in the subtle ink.
- * - `mono` — the data face at the mono tracking, for ids, paths and commands; the size is the
- *   surrounding text's.
- * - `label` — a field's label: the small rung, semibold, muted, as `FieldLabel` draws it.
- */
-const VARIANT: Record<Exclude<TextVariant, "eyebrow">, string> = {
-  body: "text-sm",
-  small: "text-xs",
-  caption:
-    "[font-size:var(--ui-text-caption-size)] [line-height:var(--ui-text-caption-lh)] text-fg-muted",
-  mono: "font-mono [letter-spacing:var(--ui-tracking-mono)]",
-  label: "text-xs font-semibold text-fg-muted",
-};
-
-type TextTag = "p" | "span" | "div" | "label" | "dt" | "dd" | "figcaption";
+type TextTag = "p" | "span" | "div" | "label" | "dt" | "dd" | "figcaption" | "code";
 
 export interface TextProps extends HTMLAttributes<HTMLElement> {
   variant?: TextVariant;
+  /** Semantic ink token (`--ui-fg`, `--ui-fg-emphasis`, `--ui-fg-muted`, `--ui-fg-subtle`). */
+  tone?: TextTone;
+  /** Semantic font weight. */
+  weight?: TextWeight;
+  /** Switches to `--ui-font-mono` while preserving the active size rung. */
+  mono?: boolean;
+  /** Enables `tabular-nums` alignment for figures and counters. */
+  tabular?: boolean;
+  /** Single-line ellipsis truncation (`min-width: 0; overflow: hidden; text-overflow: ellipsis`). */
+  truncate?: boolean;
+  /** Set `false` to prevent shrinking inside a flex row (`flex-shrink: 0`). */
+  shrink?: boolean;
   /** The element to render: a `span` for `mono` and `label`, a `p` for the rest, by default. */
   as?: TextTag;
   children?: ReactNode;
 }
 
 /** Running text in one of the type roles. */
-export function Text({ variant = "body", as, className = "", children, ...rest }: TextProps) {
+export function Text({
+  variant = "body",
+  tone,
+  weight,
+  mono = false,
+  tabular = false,
+  truncate = false,
+  shrink,
+  as,
+  className = "",
+  children,
+  ...rest
+}: TextProps) {
   const Tag = as ?? (variant === "mono" || variant === "label" ? "span" : "p");
-  const look = variant === "eyebrow" ? "ui-eyebrow text-fg-subtle" : VARIANT[variant];
+  const base = variant === "eyebrow" ? "ui-eyebrow text-role" : "text-role";
   return (
-    <Tag {...rest} className={`${look} ${className}`}>
+    <Tag
+      {...rest}
+      className={className ? `${base} ${className}` : base}
+      data-variant={variant === "eyebrow" ? undefined : variant}
+      data-tone={tone}
+      data-weight={weight}
+      data-mono={mono ? "true" : undefined}
+      data-tabular={tabular ? "true" : undefined}
+      data-truncate={truncate ? "true" : undefined}
+      data-shrink={shrink === false ? "false" : undefined}
+    >
       {children}
     </Tag>
   );

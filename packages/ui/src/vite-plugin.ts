@@ -209,3 +209,38 @@ export function penguinUi(options: PenguinUiOptions = {}): PenguinUiPlugin {
     },
   };
 }
+
+/** Canonical document cascade-layer order shared by host CSS and modular plugin CSS Modules. */
+export const PLUGIN_CASCADE_LAYERS =
+  "@layer theme, base, components, utilities, plugin, ui-base, ui-theme, ui-accent, ui-font;";
+
+const PLUGIN_CSS_MODULE_RE = /(?:^|[\\/])src[\\/]web[\\/].+\.module\.css$/;
+
+/**
+ * Wraps plugin and domain CSS Modules (`plugins/<name>/src/web/.../*.module.css` and
+ * `library/<name>/src/web/.../*.module.css`) into `@layer plugin` with the canonical layer-order
+ * header ahead of it.
+ *
+ * Prepending the order statement ensures that in Vite dev mode — where leaf ESM module CSS is
+ * injected before the root entry sheet — `@layer plugin` is still registered after Tailwind's
+ * `@layer base` preflight and `@layer utilities`, and before `@layer ui-base / ui-theme`.
+ */
+export function pluginCssLayer(): {
+  name: string;
+  enforce: "pre";
+  transform(code: string, id: string): { code: string; map: null } | null;
+} {
+  return {
+    name: "penguin:plugin-css-layer",
+    enforce: "pre",
+    transform(code, id) {
+      const cleanId = id.split("?", 1)[0] ?? id;
+      if (!PLUGIN_CSS_MODULE_RE.test(cleanId)) return null;
+      if (/@layer\b/.test(code.replace(/\/\*[\s\S]*?\*\//g, ""))) return null;
+      return {
+        code: `${PLUGIN_CASCADE_LAYERS}\n@layer plugin {\n${code}\n}\n`,
+        map: null,
+      };
+    },
+  };
+}

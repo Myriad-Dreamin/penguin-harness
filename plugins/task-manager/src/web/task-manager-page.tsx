@@ -33,6 +33,7 @@ import {
   Skeleton,
   Stack,
   StatusIcon,
+  Text,
   toastSuccess,
 } from "@prismshadow/penguin-ui";
 import {
@@ -340,37 +341,37 @@ export function TaskManagerPage() {
       <div className={styles.page}>
       <PageHeader title={words.title} info={words.info} actions={viewSwitcher} />
       <Card padding="sm" className={styles.summaryCard}>
-        <Inline wrap align="center" justify="between" gapX="lg" gapY="sm" className={styles.textSmall}>
+        <Inline wrap align="center" justify="between" gapX="lg" gapY="sm" className={styles.summaryBar}>
           <Inline wrap align="center" gapX="sm" gapY="xs">
             <GlyphIcon
               d={ICONS.server}
               size={ICON_SIZE.inlineGlyph}
               className={styles.iconMuted}
             />
-            <span className={styles.labelMedium}>{words.machine}</span>
-            <span className={styles.monoStat}>{tree.machine}</span>
-            <span className={styles.fgSubtle}>
+            <Text as="span" variant="small" tone="muted" weight="medium">{words.machine}</Text>
+            <Text as="span" variant="body" mono weight="semibold" tone="default">{tree.machine}</Text>
+            <Text as="span" variant="small" tone="subtle">
               {words.machineSummary(tree.users.length, appCount)}
-            </span>
+            </Text>
           </Inline>
           <Inline wrap align="center" gapX="lg" gapY="xs" tabular>
             <Inline align="baseline" gap="xs">
-              <span className={styles.fgMuted}>{words.totalTokens}</span>
-              <span className={styles.monoStat}>
+              <Text as="span" variant="small" tone="muted">{words.totalTokens}</Text>
+              <Text as="span" variant="body" mono weight="semibold" tone="default">
                 {formatTokens(tree.tokens.total)}
-              </span>
-              <span className={styles.fgSubtle}>({words.requestCount(tree.tokens.requests)})</span>
+              </Text>
+              <Text as="span" variant="small" tone="subtle">({words.requestCount(tree.tokens.requests)})</Text>
             </Inline>
             <Inline align="baseline" gap="xs">
-              <span className={styles.fgMuted}>{words.totalCost}</span>
-              <span className={styles.monoStat}>
+              <Text as="span" variant="small" tone="muted">{words.totalCost}</Text>
+              <Text as="span" variant="body" mono weight="semibold" tone="default">
                 {formatCost(tree.tokens.cost, words.unmeasured)}
-              </span>
+              </Text>
             </Inline>
             <Inline align="baseline" gap="xs">
-              <span className={styles.fgMuted}>{words.sessionCount}</span>
-              <span className={styles.monoStat}>{totalSessionCount}</span>
-              <span className={styles.fgSubtle}>({words.processCount(processCount)})</span>
+              <Text as="span" variant="small" tone="muted">{words.sessionCount}</Text>
+              <Text as="span" variant="body" mono weight="semibold" tone="default">{totalSessionCount}</Text>
+              <Text as="span" variant="small" tone="subtle">({words.processCount(processCount)})</Text>
             </Inline>
           </Inline>
         </Inline>
@@ -444,11 +445,11 @@ function MetricSortHeaders({ sort, onSort }: { sort: SortState; onSort: (key: So
             onClick={() => onSort(col.key)}
             className={`${col.width} ${styles.sortBtn}`}
           >
-            <span className={styles.truncate}>{col.label}</span>
+            <Text as="span" variant="small" truncate>{col.label}</Text>
             {active && (
-              <span aria-hidden className={styles.sortArrow}>
+              <Text as="span" variant="small" mono shrink={false} aria-hidden className={styles.sortArrow}>
                 {sort.dir === "desc" ? "↓" : "↑"}
-              </span>
+              </Text>
             )}
           </button>
         );
@@ -492,7 +493,7 @@ function IdleMoreRow({
           <span aria-hidden className={styles.idleChevronSlot}>
             <Chevron open size={12} className={styles.iconSubtle} />
           </span>
-          <span className={styles.truncate}>{words.showMoreIdle(remainingIdleCount)}</span>
+          <Text as="span" variant="small" truncate>{words.showMoreIdle(remainingIdleCount)}</Text>
         </button>
         {canCollapseIdle && (
           <button
@@ -522,7 +523,7 @@ function IdleMoreRow({
       <span aria-hidden className={styles.idleChevronSlot}>
         <Chevron open={false} size={12} className={styles.chevronUp} />
       </span>
-      <span className={styles.truncate}>{words.showLessIdle}</span>
+      <Text as="span" variant="small" truncate>{words.showLessIdle}</Text>
     </button>
   );
 }
@@ -566,16 +567,16 @@ function FlatSessionTable({
         data-slot="head"
         className={`${styles.treeRow} ${styles.tableHead}`}
       >
-        <div className={styles.rowLeadHeader}>
+        <div className={styles.rowLead} data-wrap="header">
           <GlyphIcon
             d={ICONS.bubbleLines}
             size={ICON_SIZE.inlineGlyph}
             className={styles.iconMuted}
           />
-          <span className={styles.labelSemibold}>{words.sessionCount}</span>
-          <span className={styles.tabularSubtle}>
+          <Text as="span" variant="small" weight="semibold" tone="default">{words.sessionCount}</Text>
+          <Text as="span" variant="small" tabular tone="subtle">
             ({words.sessionBreakdown(runningCount, shownIdleCount, idleTotal)})
-          </span>
+          </Text>
         </div>
         <MetricSortHeaders sort={sort} onSort={onSort} />
       </div>
@@ -632,16 +633,16 @@ function UserSection({
         data-slot="head"
         className={`${styles.treeRow} ${styles.tableHead}`}
       >
-        <div className={styles.rowLeadHeader}>
+        <div className={styles.rowLead} data-wrap="header">
           <GlyphIcon
             d={ICONS.user}
             size={ICON_SIZE.inlineGlyph}
             className={styles.iconMuted}
           />
-          <span className={styles.monoMuted}>{machine}</span>
-          <span className={styles.fgSubtle}>&gt;</span>
-          <span className={styles.monoSemibold}>{user.userId}</span>
-          <span className={styles.tabularSubtle}>({words.userSessions(sessionCount)})</span>
+          <Text as="span" variant="small" mono tone="muted">{machine}</Text>
+          <Text as="span" variant="small" tone="subtle">&gt;</Text>
+          <Text as="span" variant="small" mono weight="semibold" tone="default">{user.userId}</Text>
+          <Text as="span" variant="small" tabular tone="subtle">({words.userSessions(sessionCount)})</Text>
         </div>
         <MetricSortHeaders sort={sort} onSort={onSort} />
       </div>
@@ -753,25 +754,25 @@ function SessionGroup({
         onClick={() => setOpen((prev) => !prev)}
         className={`${styles.treeRow} ${styles.groupBtn}`}
       >
-        <div className={`${styles.rowLead} ${styles.indentGroup}`}>
-          <Chevron open={open} size={12} className={styles.fgMuted} />
+        <div className={styles.rowLead} data-indent="group">
+          <Chevron open={open} size={12} className={styles.iconMuted} />
           <GlyphIcon d={icon} size={ICON_SIZE.inlineGlyph} className={styles.iconMuted} />
-          <span className={styles.truncateTitle}>{title}</span>
-          {meta !== undefined && <span className={styles.truncateMuted}>{meta}</span>}
+          <Text as="span" variant="small" weight="semibold" tone="default" truncate>{title}</Text>
+          {meta !== undefined && <Text as="span" variant="small" tone="muted" truncate>{meta}</Text>}
         </div>
         <div className={styles.metricRow}>
-          <span className={`${COL_STATUS} ${styles.colCellSubtle}`}>
+          <Text as="span" variant="small" tone="subtle" className={`${COL_STATUS} ${styles.colCellRight}`}>
             {words.userSessions(sessions.length)}
-          </span>
-          <span className={`${COL_TOKENS} ${styles.colCellMonoMuted}`}>
+          </Text>
+          <Text as="span" variant="small" mono tone="muted" className={`${COL_TOKENS} ${styles.colCellRight}`}>
             {formatTokens(tokens.total)}
-          </span>
-          <span className={`${COL_CPU} ${styles.colCellMonoMuted}`}>
+          </Text>
+          <Text as="span" variant="small" mono tone="muted" className={`${COL_CPU} ${styles.colCellRight}`}>
             {formatCpu(cpu, words.unmeasured)}
-          </span>
-          <span className={`${COL_MEMORY} ${styles.colCellMonoMuted}`}>
+          </Text>
+          <Text as="span" variant="small" mono tone="muted" className={`${COL_MEMORY} ${styles.colCellRight}`}>
             {formatMemory(memory, formatBytes, words.unmeasured)}
-          </span>
+          </Text>
         </div>
       </button>
       <Fold open={open} bodyClassName={styles.foldBody}>
@@ -931,34 +932,34 @@ function SessionRow({
               }}
               className={styles.sessionBtn}
             >
-              <div className={styles.rowLeadSession}>
+              <div className={styles.rowLead} data-wrap="true">
                 <StatusIcon state={status.icon} size="sm" />
-                <span className={styles.monoSubtleNoShrink}>
+                <Text as="span" variant="small" mono tone="subtle" shrink={false}>
                   {shortSessionId(session.sessionId)}
-                </span>
-                <span className={styles.sessionTitle}>{sessionTitle}</span>
-                <span className={styles.truncateMuted}>
+                </Text>
+                <Text as="span" variant="body" weight="medium" tone="default" truncate>{sessionTitle}</Text>
+                <Text as="span" variant="small" tone="muted" truncate>
                   {`${session.agentName} (${words.sourceLabel(session.source)})`}
-                </span>
+                </Text>
                 {hasProcesses && (
-                  <span className={styles.monoTabularMuted}>
+                  <Text as="span" variant="small" mono tabular tone="muted" shrink={false}>
                     [{words.processCount(session.processes.length)}]
-                  </span>
+                  </Text>
                 )}
               </div>
               <div className={styles.metricRow}>
                 <span className={`${COL_STATUS} ${styles.colCellStatus}`}>
                   <Pill tone={status.tone}>{status.text}</Pill>
                 </span>
-                <span className={`${COL_TOKENS} ${styles.colCellMonoStrong}`}>
+                <Text as="span" variant="small" mono weight="medium" tone="default" className={`${COL_TOKENS} ${styles.colCellRight}`}>
                   {formatTokens(session.tokens.total)}
-                </span>
-                <span className={`${COL_CPU} ${styles.colCellMonoMuted}`}>
+                </Text>
+                <Text as="span" variant="small" mono tone="muted" className={`${COL_CPU} ${styles.colCellRight}`}>
                   {formatCpu(session.cpu, words.unmeasured)}
-                </span>
-                <span className={`${COL_MEMORY} ${styles.colCellMonoMuted}`}>
+                </Text>
+                <Text as="span" variant="small" mono tone="muted" className={`${COL_MEMORY} ${styles.colCellRight}`}>
                   {formatMemory(session.memory, formatBytes, words.unmeasured)}
-                </span>
+                </Text>
               </div>
             </button>
           </div>
@@ -1208,40 +1209,47 @@ function ProcessRow({
           data-subagent-session-id={subagentSessionId ?? undefined}
           title={fullTitle}
         >
-          <div className={`${styles.rowLead} ${styles.indentProcess}`}>
+          <div className={styles.rowLead} data-indent="process">
             <StatusIcon state={status.icon} size="xs" />
-            <span className={styles.labelMediumNoShrink}>{display.label}</span>
+            <Text as="span" variant="small" weight="medium" tone="muted" shrink={false}>{display.label}</Text>
             {subagentSessionId !== null && (
-              <span className={styles.monoSubtleNoShrink}>
+              <Text as="span" variant="small" mono tone="subtle" shrink={false}>
                 {shortSessionId(subagentSessionId)}
-              </span>
+              </Text>
             )}
-            <code
+            <Text
+              as="code"
+              variant="small"
+              mono
+              tone="default"
+              truncate
               data-has-subtitle={display.subtitle !== undefined ? "true" : undefined}
               className={styles.processCode}
             >
               {display.code}
-            </code>
+            </Text>
             {display.subtitle !== undefined && (
-              <span className={styles.processSubtitle}>— {display.subtitle}</span>
+              <Text as="span" variant="small" tone="subtle" truncate className={styles.processSubtitle}>
+                — {display.subtitle}
+              </Text>
             )}
             {process.pid !== null && (
-              <span className={styles.monoSubtleNoShrink}>{words.pid(process.pid)}</span>
+              <Text as="span" variant="small" mono tone="subtle" shrink={false}>{words.pid(process.pid)}</Text>
             )}
           </div>
           <div className={styles.metricRow}>
             <span className={`${COL_STATUS} ${styles.colCellStatus}`}>
               <Pill tone={status.tone}>{status.text}</Pill>
             </span>
-            <span className={`${COL_TOKENS} ${styles.colCellMonoSubtle}`}>
+            <Text as="span" variant="small" mono tone="subtle" className={`${COL_TOKENS} ${styles.colCellRight}`}>
               {words.unmeasured}
-            </span>
-            <span className={`${COL_CPU} ${styles.colCellMonoMuted}`}>
+            </Text>
+            <Text as="span" variant="small" mono tone="muted" className={`${COL_CPU} ${styles.colCellRight}`}>
               {formatCpu(process.cpu, words.unmeasured)}
-            </span>
-            <span className={`${COL_MEMORY} ${styles.colCellMonoMuted}`}>
+            </Text>
+            <Text as="span" variant="small" mono tone="muted" className={`${COL_MEMORY} ${styles.colCellRight}`}>
               {formatMemory(process.memory, formatBytes, words.unmeasured)}
-            </span>
+            </Text>
           </div>
         </div>
       )}
