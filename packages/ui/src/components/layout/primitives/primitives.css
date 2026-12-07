@@ -1,0 +1,117 @@
+/*
+ * Core layout primitives (`Stack`, `Inline`) — pure token-driven layout rules with zero Tailwind
+ * dependency. Served into `@layer components` by `theme.css`, so legacy Tailwind utilities still
+ * override them during incremental migration while theme packs in `ui-theme` remain unaffected.
+ *
+ * Spacing maps directly onto the active theme's `--ui-space-unit` density scale.
+ */
+
+.layout-stack,
+.layout-inline {
+  --_gap-x: 0px;
+  --_gap-y: 0px;
+  display: flex;
+  column-gap: var(--_gap-x);
+  row-gap: var(--_gap-y);
+}
+
+.layout-stack {
+  flex-direction: column;
+}
+
+.layout-inline {
+  flex-direction: row;
+}
+
+/* Uniform gap */
+:is(.layout-stack, .layout-inline)[data-gap="xs"] {
+  --_gap-x: calc(var(--ui-space-unit) * 1);
+  --_gap-y: calc(var(--ui-space-unit) * 1);
+}
+:is(.layout-stack, .layout-inline)[data-gap="sm"] {
+  --_gap-x: calc(var(--ui-space-unit) * 2);
+  --_gap-y: calc(var(--ui-space-unit) * 2);
+}
+:is(.layout-stack, .layout-inline)[data-gap="md"] {
+  --_gap-x: calc(var(--ui-space-unit) * 4);
+  --_gap-y: calc(var(--ui-space-unit) * 4);
+}
+:is(.layout-stack, .layout-inline)[data-gap="lg"] {
+  --_gap-x: calc(var(--ui-space-unit) * 6);
+  --_gap-y: calc(var(--ui-space-unit) * 6);
+}
+
+/* Independent horizontal / vertical gaps */
+.layout-inline[data-gap-x="xs"] {
+  --_gap-x: calc(var(--ui-space-unit) * 1);
+}
+.layout-inline[data-gap-x="sm"] {
+  --_gap-x: calc(var(--ui-space-unit) * 2);
+}
+.layout-inline[data-gap-x="md"] {
+  --_gap-x: calc(var(--ui-space-unit) * 4);
+}
+.layout-inline[data-gap-x="lg"] {
+  --_gap-x: calc(var(--ui-space-unit) * 6);
+}
+
+.layout-inline[data-gap-y="xs"] {
+  --_gap-y: calc(var(--ui-space-unit) * 1);
+}
+.layout-inline[data-gap-y="sm"] {
+  --_gap-y: calc(var(--ui-space-unit) * 2);
+}
+.layout-inline[data-gap-y="md"] {
+  --_gap-y: calc(var(--ui-space-unit) * 4);
+}
+.layout-inline[data-gap-y="lg"] {
+  --_gap-y: calc(var(--ui-space-unit) * 6);
+}
+
+/* Cross-axis alignment */
+:is(.layout-stack, .layout-inline)[data-align="start"] {
+  align-items: flex-start;
+}
+:is(.layout-stack, .layout-inline)[data-align="center"] {
+  align-items: center;
+}
+:is(.layout-stack, .layout-inline)[data-align="end"] {
+  align-items: flex-end;
+}
+:is(.layout-stack, .layout-inline)[data-align="baseline"] {
+  align-items: baseline;
+}
+:is(.layout-stack, .layout-inline)[data-align="stretch"] {
+  align-items: stretch;
+}
+
+/* Main-axis justification */
+:is(.layout-stack, .layout-inline)[data-justify="start"] {
+  justify-content: flex-start;
+}
+:is(.layout-stack, .layout-inline)[data-justify="center"] {
+  justify-content: center;
+}
+:is(.layout-stack, .layout-inline)[data-justify="end"] {
+  justify-content: flex-end;
+}
+:is(.layout-stack, .layout-inline)[data-justify="between"] {
+  justify-content: space-between;
+}
+
+/* Inline wrapping, growth, and numeric alignment */
+.layout-inline[data-wrap="true"] {
+  flex-wrap: wrap;
+}
+.layout-inline[data-grow="true"] {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.layout-inline[data-tabular="true"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hairline dividers between adjacent stack children */
+.layout-stack[data-divided="true"] > * + * {
+  border-top: 1px solid var(--ui-line-muted);
+}

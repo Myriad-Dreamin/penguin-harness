@@ -23,6 +23,7 @@ import {
   GlyphIcon,
   ICONS,
   ICON_SIZE,
+  Inline,
   MenuItem,
   MenuSeparator,
   PageFrame,
@@ -30,6 +31,7 @@ import {
   Pill,
   Segmented,
   Skeleton,
+  Stack,
   StatusIcon,
   toastSuccess,
 } from "@prismshadow/penguin-ui";
@@ -52,6 +54,7 @@ import type {
 import { getTaskTree, killTaskSession, signalTaskProcess } from "./api";
 import { S } from "./strings";
 import { formatCost, formatCpu, formatMemory, formatTokens, touchesTaskTree } from "./task-format";
+import styles from "./task-manager-page.module.css";
 
 const DEFAULT_IDLE_LIMIT = 5;
 const IDLE_LIMIT_STEP = 10;
@@ -66,19 +69,13 @@ export interface SortState {
 }
 
 /**
- * Shared row flex layout for the monitor table:
- * left side holds the hierarchy node (`min-w-48 flex-1`), right side holds the four fixed-width
- * metric columns (`[status, token, cpu, memory]`, `ml-auto shrink-0`) so every row aligns
- * vertically on both desktop and mobile viewports.
+ * Shared column width classes from the scoped CSS Module so header and body metric cells stay
+ * right-aligned across wide and narrow containers (`@container`).
  */
-const TREE_ROW_CLASS =
-  "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-xs";
-
-const METRIC_ROW_CLASS = "ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 tabular-nums";
-const COL_STATUS = "w-14 sm:w-16";
-const COL_TOKENS = "w-14 sm:w-20";
-const COL_CPU = "w-11 sm:w-14";
-const COL_MEMORY = "w-14 sm:w-16";
+const COL_STATUS = styles.colStatus;
+const COL_TOKENS = styles.colTokens;
+const COL_CPU = styles.colCpu;
+const COL_MEMORY = styles.colMemory;
 
 /** What the page holds while it reads, and what it shows when the first read fails. */
 interface Loaded {
@@ -315,11 +312,11 @@ export function TaskManagerPage() {
             }
           />
         ) : (
-          <div className="space-y-2" aria-busy>
-            <span className="sr-only">{words.loading}</span>
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-32 w-full" />
-          </div>
+          <Stack gap="sm" aria-busy>
+            <span className={styles.srOnly}>{words.loading}</span>
+            <Skeleton className={styles.skeletonHeader} />
+            <Skeleton className={styles.skeletonBody} />
+          </Stack>
         )}
       </PageFrame>
     );
@@ -340,42 +337,43 @@ export function TaskManagerPage() {
 
   return (
     <PageFrame width="xl">
+      <div className={styles.page}>
       <PageHeader title={words.title} info={words.info} actions={viewSwitcher} />
-      <Card padding="sm" className="mb-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Card padding="sm" className={styles.summaryCard}>
+        <Inline wrap align="center" justify="between" gapX="lg" gapY="sm" className={styles.textSmall}>
+          <Inline wrap align="center" gapX="sm" gapY="xs">
             <GlyphIcon
               d={ICONS.server}
               size={ICON_SIZE.inlineGlyph}
-              className="shrink-0 text-fg-muted"
+              className={styles.iconMuted}
             />
-            <span className="font-medium text-fg-muted">{words.machine}</span>
-            <span className="font-mono text-sm font-semibold text-fg">{tree.machine}</span>
-            <span className="text-fg-subtle">
+            <span className={styles.labelMedium}>{words.machine}</span>
+            <span className={styles.monoStat}>{tree.machine}</span>
+            <span className={styles.fgSubtle}>
               {words.machineSummary(tree.users.length, appCount)}
             </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 tabular-nums">
-            <div className="flex items-baseline gap-1">
-              <span className="text-fg-muted">{words.totalTokens}</span>
-              <span className="font-mono text-sm font-semibold text-fg">
+          </Inline>
+          <Inline wrap align="center" gapX="lg" gapY="xs" tabular>
+            <Inline align="baseline" gap="xs">
+              <span className={styles.fgMuted}>{words.totalTokens}</span>
+              <span className={styles.monoStat}>
                 {formatTokens(tree.tokens.total)}
               </span>
-              <span className="text-fg-subtle">({words.requestCount(tree.tokens.requests)})</span>
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-fg-muted">{words.totalCost}</span>
-              <span className="font-mono text-sm font-semibold text-fg">
+              <span className={styles.fgSubtle}>({words.requestCount(tree.tokens.requests)})</span>
+            </Inline>
+            <Inline align="baseline" gap="xs">
+              <span className={styles.fgMuted}>{words.totalCost}</span>
+              <span className={styles.monoStat}>
                 {formatCost(tree.tokens.cost, words.unmeasured)}
               </span>
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-fg-muted">{words.sessionCount}</span>
-              <span className="font-mono text-sm font-semibold text-fg">{totalSessionCount}</span>
-              <span className="text-fg-subtle">({words.processCount(processCount)})</span>
-            </div>
-          </div>
-        </div>
+            </Inline>
+            <Inline align="baseline" gap="xs">
+              <span className={styles.fgMuted}>{words.sessionCount}</span>
+              <span className={styles.monoStat}>{totalSessionCount}</span>
+              <span className={styles.fgSubtle}>({words.processCount(processCount)})</span>
+            </Inline>
+          </Inline>
+        </Inline>
       </Card>
       {allShownSessions.length === 0 ? (
         <EmptyState title={words.empty} description={words.emptyHint} />
@@ -395,7 +393,7 @@ export function TaskManagerPage() {
           onRefresh={retry}
         />
       ) : (
-        <div className="space-y-4">
+        <Stack gap="md">
           {tree.users.map((user, index) => (
             <UserSection
               key={user.userId}
@@ -411,8 +409,9 @@ export function TaskManagerPage() {
               onRefresh={retry}
             />
           ))}
-        </div>
+        </Stack>
       )}
+      </div>
     </PageFrame>
   );
 }
@@ -431,7 +430,7 @@ function MetricSortHeaders({ sort, onSort }: { sort: SortState; onSort: (key: So
     { key: "memory", label: words.colMemory, width: COL_MEMORY },
   ];
   return (
-    <div className={METRIC_ROW_CLASS}>
+    <div className={styles.metricRow}>
       {cols.map((col) => {
         const active = sort.key === col.key;
         const ariaSort = active ? (sort.dir === "desc" ? "descending" : "ascending") : "none";
@@ -440,15 +439,14 @@ function MetricSortHeaders({ sort, onSort }: { sort: SortState; onSort: (key: So
             key={col.key}
             type="button"
             data-testid={`sort-${col.key}`}
+            data-active={active ? "true" : undefined}
             aria-sort={ariaSort}
             onClick={() => onSort(col.key)}
-            className={`${col.width} inline-flex cursor-pointer select-none items-center justify-end gap-1 text-right transition-colors hover:text-fg ${
-              active ? "font-semibold text-fg" : "font-medium text-fg-muted"
-            }`}
+            className={`${col.width} ${styles.sortBtn}`}
           >
-            <span className="truncate">{col.label}</span>
+            <span className={styles.truncate}>{col.label}</span>
             {active && (
-              <span aria-hidden className="shrink-0 font-mono text-xs leading-none">
+              <span aria-hidden className={styles.sortArrow}>
                 {sort.dir === "desc" ? "↓" : "↑"}
               </span>
             )}
@@ -480,22 +478,21 @@ function IdleMoreRow({
 }) {
   const words = S.tasks;
   if (remainingIdleCount <= 0 && !canCollapseIdle) return null;
-  const indentClass = flat ? "pl-3" : "pl-6";
-
   if (remainingIdleCount > 0) {
     return (
-      <div className="flex items-center justify-between hover:bg-surface-muted">
+      <div className={styles.idleWrap}>
         <button
           type="button"
           data-testid="expand-idle-sessions"
+          data-flat={flat ? "true" : undefined}
           disabled={loadingMore}
           onClick={onExpandIdle}
-          className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 pr-3 text-left text-xs font-medium text-fg-muted transition-colors duration-150 hover:text-fg disabled:opacity-50 ${indentClass}`}
+          className={styles.idleBtn}
         >
-          <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center">
-            <Chevron open size={12} className="text-fg-subtle" />
+          <span aria-hidden className={styles.idleChevronSlot}>
+            <Chevron open size={12} className={styles.iconSubtle} />
           </span>
-          <span className="truncate">{words.showMoreIdle(remainingIdleCount)}</span>
+          <span className={styles.truncate}>{words.showMoreIdle(remainingIdleCount)}</span>
         </button>
         {canCollapseIdle && (
           <button
@@ -503,7 +500,7 @@ function IdleMoreRow({
             data-testid="collapse-idle-sessions"
             disabled={loadingMore}
             onClick={onCollapseIdle}
-            className="shrink-0 cursor-pointer px-3 py-2 text-xs text-fg-subtle transition-colors hover:text-fg disabled:opacity-50"
+            className={styles.idleCollapseBtn}
           >
             {words.showLessIdle}
           </button>
@@ -516,14 +513,16 @@ function IdleMoreRow({
     <button
       type="button"
       data-testid="collapse-idle-sessions"
+      data-flat={flat ? "true" : undefined}
+      data-standalone="true"
       disabled={loadingMore}
       onClick={onCollapseIdle}
-      className={`flex w-full cursor-pointer items-center gap-2 py-2 pr-3 text-left text-xs font-medium text-fg-muted transition-colors duration-150 hover:bg-surface-muted hover:text-fg disabled:opacity-50 ${indentClass}`}
+      className={styles.idleBtn}
     >
-      <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center">
-        <Chevron open={false} size={12} className="-rotate-90 text-fg-subtle" />
+      <span aria-hidden className={styles.idleChevronSlot}>
+        <Chevron open={false} size={12} className={styles.chevronUp} />
       </span>
-      <span className="truncate">{words.showLessIdle}</span>
+      <span className={styles.truncate}>{words.showLessIdle}</span>
     </button>
   );
 }
@@ -565,22 +564,22 @@ function FlatSessionTable({
     <Card as="section" padding="none">
       <div
         data-slot="head"
-        className={`${TREE_ROW_CLASS} border-b border-line-muted bg-surface-muted`}
+        className={`${styles.treeRow} ${styles.tableHead}`}
       >
-        <div className="flex min-w-48 flex-1 flex-wrap items-center gap-2">
+        <div className={styles.rowLeadHeader}>
           <GlyphIcon
             d={ICONS.bubbleLines}
             size={ICON_SIZE.inlineGlyph}
-            className="shrink-0 text-fg-muted"
+            className={styles.iconMuted}
           />
-          <span className="font-semibold text-fg">{words.sessionCount}</span>
-          <span className="tabular-nums text-fg-subtle">
+          <span className={styles.labelSemibold}>{words.sessionCount}</span>
+          <span className={styles.tabularSubtle}>
             ({words.sessionBreakdown(runningCount, shownIdleCount, idleTotal)})
           </span>
         </div>
         <MetricSortHeaders sort={sort} onSort={onSort} />
       </div>
-      <div className="divide-y divide-line-muted">
+      <Stack divided>
         {sessions.map((session) => (
           <SessionRow key={session.sessionId} session={session} flat onRefresh={onRefresh} />
         ))}
@@ -592,7 +591,7 @@ function FlatSessionTable({
           onCollapseIdle={onCollapseIdle}
           flat
         />
-      </div>
+      </Stack>
     </Card>
   );
 }
@@ -631,22 +630,22 @@ function UserSection({
     <Card as="section" padding="none">
       <div
         data-slot="head"
-        className={`${TREE_ROW_CLASS} border-b border-line-muted bg-surface-muted`}
+        className={`${styles.treeRow} ${styles.tableHead}`}
       >
-        <div className="flex min-w-48 flex-1 flex-wrap items-center gap-2">
+        <div className={styles.rowLeadHeader}>
           <GlyphIcon
             d={ICONS.user}
             size={ICON_SIZE.inlineGlyph}
-            className="shrink-0 text-fg-muted"
+            className={styles.iconMuted}
           />
-          <span className="font-mono text-fg-muted">{machine}</span>
-          <span className="text-fg-subtle">&gt;</span>
-          <span className="font-mono font-semibold text-fg">{user.userId}</span>
-          <span className="tabular-nums text-fg-subtle">({words.userSessions(sessionCount)})</span>
+          <span className={styles.monoMuted}>{machine}</span>
+          <span className={styles.fgSubtle}>&gt;</span>
+          <span className={styles.monoSemibold}>{user.userId}</span>
+          <span className={styles.tabularSubtle}>({words.userSessions(sessionCount)})</span>
         </div>
         <MetricSortHeaders sort={sort} onSort={onSort} />
       </div>
-      <div className="divide-y divide-line-muted">
+      <Stack divided>
         {user.apps.map((app) => (
           <AppGroup
             key={`${app.projectId}/${app.agentId}/${app.pageId}`}
@@ -665,7 +664,7 @@ function UserSection({
           onExpandIdle={onExpandIdle}
           onCollapseIdle={onCollapseIdle}
         />
-      </div>
+      </Stack>
     </Card>
   );
 }
@@ -752,30 +751,30 @@ function SessionGroup({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`${TREE_ROW_CLASS} w-full text-left transition-colors duration-150 hover:bg-surface-muted`}
+        className={`${styles.treeRow} ${styles.groupBtn}`}
       >
-        <div className="flex min-w-48 flex-1 items-center gap-2 pl-3">
-          <Chevron open={open} size={12} className="text-fg-muted" />
-          <GlyphIcon d={icon} size={ICON_SIZE.inlineGlyph} className="shrink-0 text-fg-muted" />
-          <span className="truncate font-semibold text-fg">{title}</span>
-          {meta !== undefined && <span className="min-w-0 truncate text-fg-muted">{meta}</span>}
+        <div className={`${styles.rowLead} ${styles.indentGroup}`}>
+          <Chevron open={open} size={12} className={styles.fgMuted} />
+          <GlyphIcon d={icon} size={ICON_SIZE.inlineGlyph} className={styles.iconMuted} />
+          <span className={styles.truncateTitle}>{title}</span>
+          {meta !== undefined && <span className={styles.truncateMuted}>{meta}</span>}
         </div>
-        <div className={METRIC_ROW_CLASS}>
-          <span className={`${COL_STATUS} text-right text-fg-subtle`}>
+        <div className={styles.metricRow}>
+          <span className={`${COL_STATUS} ${styles.colCellSubtle}`}>
             {words.userSessions(sessions.length)}
           </span>
-          <span className={`${COL_TOKENS} text-right font-mono text-fg-muted`}>
+          <span className={`${COL_TOKENS} ${styles.colCellMonoMuted}`}>
             {formatTokens(tokens.total)}
           </span>
-          <span className={`${COL_CPU} text-right font-mono text-fg-muted`}>
+          <span className={`${COL_CPU} ${styles.colCellMonoMuted}`}>
             {formatCpu(cpu, words.unmeasured)}
           </span>
-          <span className={`${COL_MEMORY} text-right font-mono text-fg-muted`}>
+          <span className={`${COL_MEMORY} ${styles.colCellMonoMuted}`}>
             {formatMemory(memory, formatBytes, words.unmeasured)}
           </span>
         </div>
       </button>
-      <Fold open={open} bodyClassName="divide-y divide-line-muted border-t border-line-muted">
+      <Fold open={open} bodyClassName={styles.foldBody}>
         {sessions.map((session) => (
           <SessionRow key={session.sessionId} session={session} onRefresh={onRefresh} />
         ))}
@@ -902,9 +901,8 @@ function SessionRow({
           <div
             ref={target.ref}
             {...target.props}
-            className={`flex items-center text-xs transition-colors duration-150 hover:bg-surface-muted ${
-              flat ? "pl-3" : "pl-6"
-            }`}
+            data-flat={flat ? "true" : undefined}
+            className={styles.sessionRow}
           >
             {hasProcesses ? (
               <button
@@ -914,13 +912,13 @@ function SessionRow({
                 aria-label={words.toggleProcesses}
                 data-tooltip={words.toggleProcesses}
                 onClick={toggleProcesses}
-                className="mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-fg-muted hover:bg-control-hover hover:text-fg"
+                className={styles.toggleBtn}
               >
                 <Chevron open={open} size={12} />
               </button>
             ) : (
-              <span aria-hidden className="mr-1 flex h-6 w-6 shrink-0 items-center justify-center">
-                <Chevron open={false} size={12} className="invisible" />
+              <span aria-hidden className={styles.toggleSlot}>
+                <Chevron open={false} size={12} className={styles.invisible} />
               </span>
             )}
             <button
@@ -931,34 +929,34 @@ function SessionRow({
                 if (target.consumeLongPressClick()) return;
                 openSession();
               }}
-              className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 pr-3 text-left"
+              className={styles.sessionBtn}
             >
-              <div className="flex min-w-48 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+              <div className={styles.rowLeadSession}>
                 <StatusIcon state={status.icon} size="sm" />
-                <span className="shrink-0 font-mono text-fg-subtle">
+                <span className={styles.monoSubtleNoShrink}>
                   {shortSessionId(session.sessionId)}
                 </span>
-                <span className="truncate text-sm font-medium text-fg">{sessionTitle}</span>
-                <span className="truncate text-fg-muted">
+                <span className={styles.sessionTitle}>{sessionTitle}</span>
+                <span className={styles.truncateMuted}>
                   {`${session.agentName} (${words.sourceLabel(session.source)})`}
                 </span>
                 {hasProcesses && (
-                  <span className="shrink-0 font-mono tabular-nums text-fg-muted">
+                  <span className={styles.monoTabularMuted}>
                     [{words.processCount(session.processes.length)}]
                   </span>
                 )}
               </div>
-              <div className={METRIC_ROW_CLASS}>
-                <span className={`flex ${COL_STATUS} justify-end`}>
+              <div className={styles.metricRow}>
+                <span className={`${COL_STATUS} ${styles.colCellStatus}`}>
                   <Pill tone={status.tone}>{status.text}</Pill>
                 </span>
-                <span className={`${COL_TOKENS} text-right font-mono font-medium text-fg`}>
+                <span className={`${COL_TOKENS} ${styles.colCellMonoStrong}`}>
                   {formatTokens(session.tokens.total)}
                 </span>
-                <span className={`${COL_CPU} text-right font-mono text-fg-muted`}>
+                <span className={`${COL_CPU} ${styles.colCellMonoMuted}`}>
                   {formatCpu(session.cpu, words.unmeasured)}
                 </span>
-                <span className={`${COL_MEMORY} text-right font-mono text-fg-muted`}>
+                <span className={`${COL_MEMORY} ${styles.colCellMonoMuted}`}>
                   {formatMemory(session.memory, formatBytes, words.unmeasured)}
                 </span>
               </div>
@@ -968,7 +966,7 @@ function SessionRow({
       </ContextMenu>
       <Fold
         open={open && hasProcesses}
-        bodyClassName="divide-y divide-line-muted border-t border-line-muted bg-surface-muted"
+        bodyClassName={styles.processFoldBody}
       >
         {session.processes.map((process) => (
           <ProcessRow
@@ -1203,47 +1201,45 @@ function ProcessRow({
                 }
               : undefined
           }
-          className={`${TREE_ROW_CLASS} ${
-            subagentSessionId !== null ? "cursor-pointer" : "cursor-context-menu"
-          } transition-colors duration-150 hover:bg-control-hover`}
+          className={`${styles.treeRow} ${styles.processRow}`}
+          data-clickable={subagentSessionId !== null ? "true" : undefined}
           data-testid="task-process-row"
           data-process-id={process.id}
           data-subagent-session-id={subagentSessionId ?? undefined}
           title={fullTitle}
         >
-          <div className="flex min-w-48 flex-1 items-center gap-2 pl-6">
+          <div className={`${styles.rowLead} ${styles.indentProcess}`}>
             <StatusIcon state={status.icon} size="xs" />
-            <span className="shrink-0 font-medium text-fg-muted">{display.label}</span>
+            <span className={styles.labelMediumNoShrink}>{display.label}</span>
             {subagentSessionId !== null && (
-              <span className="shrink-0 font-mono text-fg-subtle">
+              <span className={styles.monoSubtleNoShrink}>
                 {shortSessionId(subagentSessionId)}
               </span>
             )}
             <code
-              className={`min-w-0 truncate font-mono text-fg ${
-                display.subtitle !== undefined ? "max-w-48 sm:max-w-xs" : "flex-1"
-              }`}
+              data-has-subtitle={display.subtitle !== undefined ? "true" : undefined}
+              className={styles.processCode}
             >
               {display.code}
             </code>
             {display.subtitle !== undefined && (
-              <span className="min-w-0 flex-1 truncate text-fg-subtle">— {display.subtitle}</span>
+              <span className={styles.processSubtitle}>— {display.subtitle}</span>
             )}
             {process.pid !== null && (
-              <span className="shrink-0 font-mono text-fg-subtle">{words.pid(process.pid)}</span>
+              <span className={styles.monoSubtleNoShrink}>{words.pid(process.pid)}</span>
             )}
           </div>
-          <div className={METRIC_ROW_CLASS}>
-            <span className={`flex ${COL_STATUS} justify-end`}>
+          <div className={styles.metricRow}>
+            <span className={`${COL_STATUS} ${styles.colCellStatus}`}>
               <Pill tone={status.tone}>{status.text}</Pill>
             </span>
-            <span className={`${COL_TOKENS} text-right font-mono text-fg-subtle`}>
+            <span className={`${COL_TOKENS} ${styles.colCellMonoSubtle}`}>
               {words.unmeasured}
             </span>
-            <span className={`${COL_CPU} text-right font-mono text-fg-muted`}>
+            <span className={`${COL_CPU} ${styles.colCellMonoMuted}`}>
               {formatCpu(process.cpu, words.unmeasured)}
             </span>
-            <span className={`${COL_MEMORY} text-right font-mono text-fg-muted`}>
+            <span className={`${COL_MEMORY} ${styles.colCellMonoMuted}`}>
               {formatMemory(process.memory, formatBytes, words.unmeasured)}
             </span>
           </div>

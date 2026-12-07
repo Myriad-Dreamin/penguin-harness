@@ -52,7 +52,7 @@
    recipes (hooks.ts), and they sit in these layers for exactly that: `.ui-live` re-times its
    host's `animate-spin`, `.ui-glass` replaces its host's opaque fill, `.ui-shell` re-paints its
    host's columns, `.ui-field` re-lays its host's row. */
-@layer ui-base, ui-theme, ui-accent, ui-font;
+@layer plugin, ui-base, ui-theme, ui-accent, ui-font;
 
 @import "./layers.css";
 @import "./wallpaper.css";
@@ -64,6 +64,7 @@
    foundation's own rules: a pack's `ui-showcase` recipe in ui-theme overrides it, and the map of
    its properties onto the tokens is below. */
 @import "./components/showcase/showcase.css" layer(ui-base);
+@import "./components/layout/primitives/primitives.css" layer(components);
 
 /* How far a `ui-stream` host's newest lines are veiled, 0 to 1 (Frost multiplies it into its
    mask), private to the recipes (not a token) and registered as a number so a transition can
