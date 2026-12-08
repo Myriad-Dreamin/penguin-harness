@@ -27,9 +27,14 @@
     "dev:gallery": "node scripts/dev-prebuild.mjs --install-only && pnpm --filter @prismshadow/penguin-ui-gallery dev",
     "build:site": "node scripts/build-site.mjs",
     "build:a2ui-check": "node scripts/build-a2ui-check.mjs",
-    "desktop": "pnpm -r build && node scripts/run-with-env.mjs --unset=PENGUIN_CLI_ENTRY PENGUIN_HOME=~/.penguin/dev-data -- pnpm --dir packages/desktop start"
+    "desktop": "pnpm -r build && node scripts/run-with-env.mjs --unset=PENGUIN_CLI_ENTRY PENGUIN_HOME=~/.penguin/dev-data -- pnpm --dir packages/desktop start",
+    "lint:css": "stylelint \"plugins/*/src/web/**/*.module.css\" \"library/*/src/web/**/*.module.css\" --allow-empty-input",
+    "gen:css-types": "cmk -p tsconfig.cmk.json --clean"
   },
   "devDependencies": {
+    "@css-modules-kit/codegen": "^1.4.2",
+    "@css-modules-kit/stylelint-plugin": "^1.4.2",
+    "@css-modules-kit/ts-plugin": "^1.4.2",
     "@prismshadow/penguin-cli": "workspace:*",
     "@prismshadow/penguin-core": "workspace:*",
     "@types/node": "^24.0.0",
@@ -37,6 +42,9 @@
     "esbuild": "^0.28.1",
     "oxlint": "^1.81.0",
     "prettier": "^3.9.4",
+    "stylelint": "^17.16.0",
+    "stylelint-declaration-strict-value": "^1.13.0",
+    "stylelint-value-no-unknown-custom-properties": "^6.1.1",
     "tsx": "^4.20.0",
     "typescript": "^5.6.0",
     "vitest": "^4.1.12"

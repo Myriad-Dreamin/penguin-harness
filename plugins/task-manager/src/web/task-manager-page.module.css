@@ -258,6 +258,11 @@
 }
 
 .processRow[data-clickable="true"] {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
   cursor: pointer;
 }
 
@@ -304,7 +309,9 @@
   line-height: var(--ui-text-small-lh);
   font-weight: 500;
   color: var(--ui-fg-muted);
-  transition: color var(--ui-dur-fast), background-color var(--ui-dur-fast);
+  transition:
+    color var(--ui-dur-fast),
+    background-color var(--ui-dur-fast);
 }
 
 .idleBtn[data-flat="true"] {

@@ -339,79 +339,102 @@ export function TaskManagerPage() {
   return (
     <PageFrame width="xl">
       <div className={styles.page}>
-      <PageHeader title={words.title} info={words.info} actions={viewSwitcher} />
-      <Card padding="sm" className={styles.summaryCard}>
-        <Inline wrap align="center" justify="between" gapX="lg" gapY="sm" className={styles.summaryBar}>
-          <Inline wrap align="center" gapX="sm" gapY="xs">
-            <GlyphIcon
-              d={ICONS.server}
-              size={ICON_SIZE.inlineGlyph}
-              className={styles.iconMuted}
-            />
-            <Text as="span" variant="small" tone="muted" weight="medium">{words.machine}</Text>
-            <Text as="span" variant="body" mono weight="semibold" tone="default">{tree.machine}</Text>
-            <Text as="span" variant="small" tone="subtle">
-              {words.machineSummary(tree.users.length, appCount)}
-            </Text>
-          </Inline>
-          <Inline wrap align="center" gapX="lg" gapY="xs" tabular>
-            <Inline align="baseline" gap="xs">
-              <Text as="span" variant="small" tone="muted">{words.totalTokens}</Text>
-              <Text as="span" variant="body" mono weight="semibold" tone="default">
-                {formatTokens(tree.tokens.total)}
+        <PageHeader title={words.title} info={words.info} actions={viewSwitcher} />
+        <Card padding="sm" className={styles.summaryCard}>
+          <Inline
+            wrap
+            align="center"
+            justify="between"
+            gapX="lg"
+            gapY="sm"
+            className={styles.summaryBar}
+          >
+            <Inline wrap align="center" gapX="sm" gapY="xs">
+              <GlyphIcon
+                d={ICONS.server}
+                size={ICON_SIZE.inlineGlyph}
+                className={styles.iconMuted}
+              />
+              <Text as="span" variant="small" tone="muted" weight="medium">
+                {words.machine}
               </Text>
-              <Text as="span" variant="small" tone="subtle">({words.requestCount(tree.tokens.requests)})</Text>
-            </Inline>
-            <Inline align="baseline" gap="xs">
-              <Text as="span" variant="small" tone="muted">{words.totalCost}</Text>
               <Text as="span" variant="body" mono weight="semibold" tone="default">
-                {formatCost(tree.tokens.cost, words.unmeasured)}
+                {tree.machine}
+              </Text>
+              <Text as="span" variant="small" tone="subtle">
+                {words.machineSummary(tree.users.length, appCount)}
               </Text>
             </Inline>
-            <Inline align="baseline" gap="xs">
-              <Text as="span" variant="small" tone="muted">{words.sessionCount}</Text>
-              <Text as="span" variant="body" mono weight="semibold" tone="default">{totalSessionCount}</Text>
-              <Text as="span" variant="small" tone="subtle">({words.processCount(processCount)})</Text>
+            <Inline wrap align="center" gapX="lg" gapY="xs" tabular>
+              <Inline align="baseline" gap="xs">
+                <Text as="span" variant="small" tone="muted">
+                  {words.totalTokens}
+                </Text>
+                <Text as="span" variant="body" mono weight="semibold" tone="default">
+                  {formatTokens(tree.tokens.total)}
+                </Text>
+                <Text as="span" variant="small" tone="subtle">
+                  ({words.requestCount(tree.tokens.requests)})
+                </Text>
+              </Inline>
+              <Inline align="baseline" gap="xs">
+                <Text as="span" variant="small" tone="muted">
+                  {words.totalCost}
+                </Text>
+                <Text as="span" variant="body" mono weight="semibold" tone="default">
+                  {formatCost(tree.tokens.cost, words.unmeasured)}
+                </Text>
+              </Inline>
+              <Inline align="baseline" gap="xs">
+                <Text as="span" variant="small" tone="muted">
+                  {words.sessionCount}
+                </Text>
+                <Text as="span" variant="body" mono weight="semibold" tone="default">
+                  {totalSessionCount}
+                </Text>
+                <Text as="span" variant="small" tone="subtle">
+                  ({words.processCount(processCount)})
+                </Text>
+              </Inline>
             </Inline>
           </Inline>
-        </Inline>
-      </Card>
-      {allShownSessions.length === 0 ? (
-        <EmptyState title={words.empty} description={words.emptyHint} />
-      ) : viewMode === "flat" ? (
-        <FlatSessionTable
-          sessions={allShownSessions}
-          runningCount={runningCount}
-          shownIdleCount={shownIdleCount}
-          idleTotal={idleTotal}
-          sort={sort}
-          onSort={handleSort}
-          remainingIdleCount={remainingIdleCount}
-          canCollapseIdle={canCollapseIdle}
-          loadingMore={loadingMore}
-          onExpandIdle={expandIdle}
-          onCollapseIdle={collapseIdle}
-          onRefresh={retry}
-        />
-      ) : (
-        <Stack gap="md">
-          {tree.users.map((user, index) => (
-            <UserSection
-              key={user.userId}
-              machine={tree.machine}
-              user={user}
-              sort={sort}
-              onSort={handleSort}
-              remainingIdleCount={index === tree.users.length - 1 ? remainingIdleCount : 0}
-              canCollapseIdle={index === tree.users.length - 1 ? canCollapseIdle : false}
-              loadingMore={loadingMore}
-              onExpandIdle={expandIdle}
-              onCollapseIdle={collapseIdle}
-              onRefresh={retry}
-            />
-          ))}
-        </Stack>
-      )}
+        </Card>
+        {allShownSessions.length === 0 ? (
+          <EmptyState title={words.empty} description={words.emptyHint} />
+        ) : viewMode === "flat" ? (
+          <FlatSessionTable
+            sessions={allShownSessions}
+            runningCount={runningCount}
+            shownIdleCount={shownIdleCount}
+            idleTotal={idleTotal}
+            sort={sort}
+            onSort={handleSort}
+            remainingIdleCount={remainingIdleCount}
+            canCollapseIdle={canCollapseIdle}
+            loadingMore={loadingMore}
+            onExpandIdle={expandIdle}
+            onCollapseIdle={collapseIdle}
+            onRefresh={retry}
+          />
+        ) : (
+          <Stack gap="md">
+            {tree.users.map((user, index) => (
+              <UserSection
+                key={user.userId}
+                machine={tree.machine}
+                user={user}
+                sort={sort}
+                onSort={handleSort}
+                remainingIdleCount={index === tree.users.length - 1 ? remainingIdleCount : 0}
+                canCollapseIdle={index === tree.users.length - 1 ? canCollapseIdle : false}
+                loadingMore={loadingMore}
+                onExpandIdle={expandIdle}
+                onCollapseIdle={collapseIdle}
+                onRefresh={retry}
+              />
+            ))}
+          </Stack>
+        )}
       </div>
     </PageFrame>
   );
@@ -434,20 +457,28 @@ function MetricSortHeaders({ sort, onSort }: { sort: SortState; onSort: (key: So
     <div className={styles.metricRow}>
       {cols.map((col) => {
         const active = sort.key === col.key;
-        const ariaSort = active ? (sort.dir === "desc" ? "descending" : "ascending") : "none";
         return (
           <button
             key={col.key}
             type="button"
             data-testid={`sort-${col.key}`}
             data-active={active ? "true" : undefined}
-            aria-sort={ariaSort}
+            aria-pressed={active}
             onClick={() => onSort(col.key)}
             className={`${col.width} ${styles.sortBtn}`}
           >
-            <Text as="span" variant="small" truncate>{col.label}</Text>
+            <Text as="span" variant="small" truncate>
+              {col.label}
+            </Text>
             {active && (
-              <Text as="span" variant="small" mono shrink={false} aria-hidden className={styles.sortArrow}>
+              <Text
+                as="span"
+                variant="small"
+                mono
+                shrink={false}
+                aria-hidden
+                className={styles.sortArrow}
+              >
                 {sort.dir === "desc" ? "↓" : "↑"}
               </Text>
             )}
@@ -493,7 +524,9 @@ function IdleMoreRow({
           <span aria-hidden className={styles.idleChevronSlot}>
             <Chevron open size={12} className={styles.iconSubtle} />
           </span>
-          <Text as="span" variant="small" truncate>{words.showMoreIdle(remainingIdleCount)}</Text>
+          <Text as="span" variant="small" truncate>
+            {words.showMoreIdle(remainingIdleCount)}
+          </Text>
         </button>
         {canCollapseIdle && (
           <button
@@ -523,7 +556,9 @@ function IdleMoreRow({
       <span aria-hidden className={styles.idleChevronSlot}>
         <Chevron open={false} size={12} className={styles.chevronUp} />
       </span>
-      <Text as="span" variant="small" truncate>{words.showLessIdle}</Text>
+      <Text as="span" variant="small" truncate>
+        {words.showLessIdle}
+      </Text>
     </button>
   );
 }
@@ -563,17 +598,16 @@ function FlatSessionTable({
   const words = S.tasks;
   return (
     <Card as="section" padding="none">
-      <div
-        data-slot="head"
-        className={`${styles.treeRow} ${styles.tableHead}`}
-      >
+      <div data-slot="head" className={`${styles.treeRow} ${styles.tableHead}`}>
         <div className={styles.rowLead} data-wrap="header">
           <GlyphIcon
             d={ICONS.bubbleLines}
             size={ICON_SIZE.inlineGlyph}
             className={styles.iconMuted}
           />
-          <Text as="span" variant="small" weight="semibold" tone="default">{words.sessionCount}</Text>
+          <Text as="span" variant="small" weight="semibold" tone="default">
+            {words.sessionCount}
+          </Text>
           <Text as="span" variant="small" tabular tone="subtle">
             ({words.sessionBreakdown(runningCount, shownIdleCount, idleTotal)})
           </Text>
@@ -629,20 +663,21 @@ function UserSection({
     user.apps.reduce((n, app) => n + app.sessions.length, 0) + user.sessions.length;
   return (
     <Card as="section" padding="none">
-      <div
-        data-slot="head"
-        className={`${styles.treeRow} ${styles.tableHead}`}
-      >
+      <div data-slot="head" className={`${styles.treeRow} ${styles.tableHead}`}>
         <div className={styles.rowLead} data-wrap="header">
-          <GlyphIcon
-            d={ICONS.user}
-            size={ICON_SIZE.inlineGlyph}
-            className={styles.iconMuted}
-          />
-          <Text as="span" variant="small" mono tone="muted">{machine}</Text>
-          <Text as="span" variant="small" tone="subtle">&gt;</Text>
-          <Text as="span" variant="small" mono weight="semibold" tone="default">{user.userId}</Text>
-          <Text as="span" variant="small" tabular tone="subtle">({words.userSessions(sessionCount)})</Text>
+          <GlyphIcon d={ICONS.user} size={ICON_SIZE.inlineGlyph} className={styles.iconMuted} />
+          <Text as="span" variant="small" mono tone="muted">
+            {machine}
+          </Text>
+          <Text as="span" variant="small" tone="subtle">
+            &gt;
+          </Text>
+          <Text as="span" variant="small" mono weight="semibold" tone="default">
+            {user.userId}
+          </Text>
+          <Text as="span" variant="small" tabular tone="subtle">
+            ({words.userSessions(sessionCount)})
+          </Text>
         </div>
         <MetricSortHeaders sort={sort} onSort={onSort} />
       </div>
@@ -757,20 +792,49 @@ function SessionGroup({
         <div className={styles.rowLead} data-indent="group">
           <Chevron open={open} size={12} className={styles.iconMuted} />
           <GlyphIcon d={icon} size={ICON_SIZE.inlineGlyph} className={styles.iconMuted} />
-          <Text as="span" variant="small" weight="semibold" tone="default" truncate>{title}</Text>
-          {meta !== undefined && <Text as="span" variant="small" tone="muted" truncate>{meta}</Text>}
+          <Text as="span" variant="small" weight="semibold" tone="default" truncate>
+            {title}
+          </Text>
+          {meta !== undefined && (
+            <Text as="span" variant="small" tone="muted" truncate>
+              {meta}
+            </Text>
+          )}
         </div>
         <div className={styles.metricRow}>
-          <Text as="span" variant="small" tone="subtle" className={`${COL_STATUS} ${styles.colCellRight}`}>
+          <Text
+            as="span"
+            variant="small"
+            tone="subtle"
+            className={`${COL_STATUS} ${styles.colCellRight}`}
+          >
             {words.userSessions(sessions.length)}
           </Text>
-          <Text as="span" variant="small" mono tone="muted" className={`${COL_TOKENS} ${styles.colCellRight}`}>
+          <Text
+            as="span"
+            variant="small"
+            mono
+            tone="muted"
+            className={`${COL_TOKENS} ${styles.colCellRight}`}
+          >
             {formatTokens(tokens.total)}
           </Text>
-          <Text as="span" variant="small" mono tone="muted" className={`${COL_CPU} ${styles.colCellRight}`}>
+          <Text
+            as="span"
+            variant="small"
+            mono
+            tone="muted"
+            className={`${COL_CPU} ${styles.colCellRight}`}
+          >
             {formatCpu(cpu, words.unmeasured)}
           </Text>
-          <Text as="span" variant="small" mono tone="muted" className={`${COL_MEMORY} ${styles.colCellRight}`}>
+          <Text
+            as="span"
+            variant="small"
+            mono
+            tone="muted"
+            className={`${COL_MEMORY} ${styles.colCellRight}`}
+          >
             {formatMemory(memory, formatBytes, words.unmeasured)}
           </Text>
         </div>
@@ -937,7 +1001,9 @@ function SessionRow({
                 <Text as="span" variant="small" mono tone="subtle" shrink={false}>
                   {shortSessionId(session.sessionId)}
                 </Text>
-                <Text as="span" variant="body" weight="medium" tone="default" truncate>{sessionTitle}</Text>
+                <Text as="span" variant="body" weight="medium" tone="default" truncate>
+                  {sessionTitle}
+                </Text>
                 <Text as="span" variant="small" tone="muted" truncate>
                   {`${session.agentName} (${words.sourceLabel(session.source)})`}
                 </Text>
@@ -951,13 +1017,32 @@ function SessionRow({
                 <span className={`${COL_STATUS} ${styles.colCellStatus}`}>
                   <Pill tone={status.tone}>{status.text}</Pill>
                 </span>
-                <Text as="span" variant="small" mono weight="medium" tone="default" className={`${COL_TOKENS} ${styles.colCellRight}`}>
+                <Text
+                  as="span"
+                  variant="small"
+                  mono
+                  weight="medium"
+                  tone="default"
+                  className={`${COL_TOKENS} ${styles.colCellRight}`}
+                >
                   {formatTokens(session.tokens.total)}
                 </Text>
-                <Text as="span" variant="small" mono tone="muted" className={`${COL_CPU} ${styles.colCellRight}`}>
+                <Text
+                  as="span"
+                  variant="small"
+                  mono
+                  tone="muted"
+                  className={`${COL_CPU} ${styles.colCellRight}`}
+                >
                   {formatCpu(session.cpu, words.unmeasured)}
                 </Text>
-                <Text as="span" variant="small" mono tone="muted" className={`${COL_MEMORY} ${styles.colCellRight}`}>
+                <Text
+                  as="span"
+                  variant="small"
+                  mono
+                  tone="muted"
+                  className={`${COL_MEMORY} ${styles.colCellRight}`}
+                >
                   {formatMemory(session.memory, formatBytes, words.unmeasured)}
                 </Text>
               </div>
@@ -965,10 +1050,7 @@ function SessionRow({
           </div>
         )}
       </ContextMenu>
-      <Fold
-        open={open && hasProcesses}
-        bodyClassName={styles.processFoldBody}
-      >
+      <Fold open={open && hasProcesses} bodyClassName={styles.processFoldBody}>
         {session.processes.map((process) => (
           <ProcessRow
             key={process.id}
@@ -1178,81 +1260,115 @@ function ProcessRow({
         </>
       )}
     >
-      {(target) => (
-        <div
-          ref={target.ref}
-          {...target.props}
-          tabIndex={0}
-          role={subagentSessionId !== null ? "button" : undefined}
-          onClick={
-            subagentSessionId !== null
-              ? () => {
-                  if (target.consumeLongPressClick()) return;
-                  openSubagentSession();
-                }
-              : undefined
-          }
-          onKeyDown={
-            subagentSessionId !== null
-              ? (e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    openSubagentSession();
-                  }
-                }
-              : undefined
-          }
-          className={`${styles.treeRow} ${styles.processRow}`}
-          data-clickable={subagentSessionId !== null ? "true" : undefined}
-          data-testid="task-process-row"
-          data-process-id={process.id}
-          data-subagent-session-id={subagentSessionId ?? undefined}
-          title={fullTitle}
-        >
-          <div className={styles.rowLead} data-indent="process">
-            <StatusIcon state={status.icon} size="xs" />
-            <Text as="span" variant="small" weight="medium" tone="muted" shrink={false}>{display.label}</Text>
-            {subagentSessionId !== null && (
-              <Text as="span" variant="small" mono tone="subtle" shrink={false}>
-                {shortSessionId(subagentSessionId)}
+      {(target) => {
+        const content = (
+          <>
+            <span className={styles.rowLead} data-indent="process">
+              <StatusIcon state={status.icon} size="xs" />
+              <Text as="span" variant="small" weight="medium" tone="muted" shrink={false}>
+                {display.label}
               </Text>
-            )}
-            <Text
-              as="code"
-              variant="small"
-              mono
-              tone="default"
-              truncate
-              data-has-subtitle={display.subtitle !== undefined ? "true" : undefined}
-              className={styles.processCode}
-            >
-              {display.code}
-            </Text>
-            {display.subtitle !== undefined && (
-              <Text as="span" variant="small" tone="subtle" truncate className={styles.processSubtitle}>
-                — {display.subtitle}
+              {subagentSessionId !== null && (
+                <Text as="span" variant="small" mono tone="subtle" shrink={false}>
+                  {shortSessionId(subagentSessionId)}
+                </Text>
+              )}
+              <Text
+                as="code"
+                variant="small"
+                mono
+                tone="default"
+                truncate
+                data-has-subtitle={display.subtitle !== undefined ? "true" : undefined}
+                className={styles.processCode}
+              >
+                {display.code}
               </Text>
-            )}
-            {process.pid !== null && (
-              <Text as="span" variant="small" mono tone="subtle" shrink={false}>{words.pid(process.pid)}</Text>
-            )}
-          </div>
-          <div className={styles.metricRow}>
-            <span className={`${COL_STATUS} ${styles.colCellStatus}`}>
-              <Pill tone={status.tone}>{status.text}</Pill>
+              {display.subtitle !== undefined && (
+                <Text
+                  as="span"
+                  variant="small"
+                  tone="subtle"
+                  truncate
+                  className={styles.processSubtitle}
+                >
+                  — {display.subtitle}
+                </Text>
+              )}
+              {process.pid !== null && (
+                <Text as="span" variant="small" mono tone="subtle" shrink={false}>
+                  {words.pid(process.pid)}
+                </Text>
+              )}
             </span>
-            <Text as="span" variant="small" mono tone="subtle" className={`${COL_TOKENS} ${styles.colCellRight}`}>
-              {words.unmeasured}
-            </Text>
-            <Text as="span" variant="small" mono tone="muted" className={`${COL_CPU} ${styles.colCellRight}`}>
-              {formatCpu(process.cpu, words.unmeasured)}
-            </Text>
-            <Text as="span" variant="small" mono tone="muted" className={`${COL_MEMORY} ${styles.colCellRight}`}>
-              {formatMemory(process.memory, formatBytes, words.unmeasured)}
-            </Text>
+            <span className={styles.metricRow}>
+              <span className={`${COL_STATUS} ${styles.colCellStatus}`}>
+                <Pill tone={status.tone}>{status.text}</Pill>
+              </span>
+              <Text
+                as="span"
+                variant="small"
+                mono
+                tone="subtle"
+                className={`${COL_TOKENS} ${styles.colCellRight}`}
+              >
+                {words.unmeasured}
+              </Text>
+              <Text
+                as="span"
+                variant="small"
+                mono
+                tone="muted"
+                className={`${COL_CPU} ${styles.colCellRight}`}
+              >
+                {formatCpu(process.cpu, words.unmeasured)}
+              </Text>
+              <Text
+                as="span"
+                variant="small"
+                mono
+                tone="muted"
+                className={`${COL_MEMORY} ${styles.colCellRight}`}
+              >
+                {formatMemory(process.memory, formatBytes, words.unmeasured)}
+              </Text>
+            </span>
+          </>
+        );
+        if (subagentSessionId !== null) {
+          return (
+            <button
+              type="button"
+              ref={target.ref}
+              {...target.props}
+              onClick={() => {
+                if (target.consumeLongPressClick()) return;
+                openSubagentSession();
+              }}
+              className={`${styles.treeRow} ${styles.processRow}`}
+              data-clickable="true"
+              data-testid="task-process-row"
+              data-process-id={process.id}
+              data-subagent-session-id={subagentSessionId}
+              title={fullTitle}
+            >
+              {content}
+            </button>
+          );
+        }
+        return (
+          <div
+            ref={target.ref}
+            {...target.props}
+            className={`${styles.treeRow} ${styles.processRow}`}
+            data-testid="task-process-row"
+            data-process-id={process.id}
+            title={fullTitle}
+          >
+            {content}
           </div>
-        </div>
-      )}
+        );
+      }}
     </ContextMenu>
   );
 }
