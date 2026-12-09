@@ -244,6 +244,14 @@ export function buildHostTypeAssets(): { fileName: string; source: string | Uint
       "penguinSharedRuntime: failed to emit declarations for @prismshadow/penguin-web-plugin",
     );
   }
+  emittedWebPlugin.set(
+    "css-modules.d.ts",
+    'declare module "*.module.css" {\n  const classes: { readonly [key: string]: string };\n  export default classes;\n}\n',
+  );
+  emittedWebPlugin.set(
+    "index.d.ts",
+    `/// <reference path="./css-modules.d.ts" />\n${emittedWebPlugin.get("index.d.ts")}`,
+  );
   assets.push({
     fileName: `${HOST_TYPES_DIR}/node_modules/@prismshadow/penguin-web-plugin/package.json`,
     source: `${JSON.stringify(

@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"],
+    "types": [],
     "jsx": "react-jsx",
     "useDefineForClassFields": true,
     "paths": {
@@ -69,5 +69,6 @@
     "vitest.config.ts",
     "../../library/*/src/web/test",
     "../../plugins/*/test/web"
-  ]
+  ],
+  "files": ["./node_modules/vite/client.d.ts"]
 }

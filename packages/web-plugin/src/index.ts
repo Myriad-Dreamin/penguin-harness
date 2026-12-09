@@ -1,4 +1,3 @@
-/// <reference path="./css-modules.d.ts" />
 /**
  * `@prismshadow/penguin-web-plugin` — what a shipped plugin's web half may use of the Web App.
  *
