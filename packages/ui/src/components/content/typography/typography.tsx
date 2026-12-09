@@ -5,8 +5,7 @@
  * Every size, line height, weight, tracking, case and face comes from the theme's rung tokens
  * (`--ui-h<n>-*`, `--ui-text-*`), never inline styles: a theme's hook recipe (`ui-display`,
  * `ui-eyebrow`, in the `ui-theme` layer) must be able to restyle what the rung set. `Text` renders
- * via `typography.css` (`@layer components`), so plugins can express semantic tone, weight, mono,
- * tabular figures and truncation without depending on Tailwind utilities.
+ * via `typography.css` (`@layer components`), so plugins can use the theme's closed type roles without depending on Tailwind utilities.
  *
  * Two hooks ride on these: `Heading level={1} display` is the page's one display title
  * (`ui-display`), and `Text variant="eyebrow"` is a group label (`ui-eyebrow`) — which names the
@@ -65,44 +64,21 @@ export function Heading({
 }
 
 export type TextVariant = "body" | "small" | "caption" | "eyebrow" | "mono" | "label";
-export type TextTone = "default" | "emphasis" | "muted" | "subtle";
-export type TextWeight = "normal" | "medium" | "semibold";
+export type TextTone = "default" | "muted" | "subtle";
 
-type TextTag = "p" | "span" | "div" | "label" | "dt" | "dd" | "figcaption" | "code";
+type TextTag = "p" | "span" | "div" | "label" | "dt" | "dd" | "figcaption";
 
 export interface TextProps extends HTMLAttributes<HTMLElement> {
   variant?: TextVariant;
-  /** Semantic ink token (`--ui-fg`, `--ui-fg-emphasis`, `--ui-fg-muted`, `--ui-fg-subtle`). */
+  /** Semantic ink hierarchy (`--ui-fg`, `--ui-fg-muted`, `--ui-fg-subtle`). */
   tone?: TextTone;
-  /** Semantic font weight. */
-  weight?: TextWeight;
-  /** Switches to `--ui-font-mono` while preserving the active size rung. */
-  mono?: boolean;
-  /** Enables `tabular-nums` alignment for figures and counters. */
-  tabular?: boolean;
-  /** Single-line ellipsis truncation (`min-width: 0; overflow: hidden; text-overflow: ellipsis`). */
-  truncate?: boolean;
-  /** Set `false` to prevent shrinking inside a flex row (`flex-shrink: 0`). */
-  shrink?: boolean;
   /** The element to render: a `span` for `mono` and `label`, a `p` for the rest, by default. */
   as?: TextTag;
   children?: ReactNode;
 }
 
-/** Running text in one of the type roles. */
-export function Text({
-  variant = "body",
-  tone,
-  weight,
-  mono = false,
-  tabular = false,
-  truncate = false,
-  shrink,
-  as,
-  className = "",
-  children,
-  ...rest
-}: TextProps) {
+/** Running text in one of the theme's closed type roles. */
+export function Text({ variant = "body", tone, as, className = "", children, ...rest }: TextProps) {
   const Tag = as ?? (variant === "mono" || variant === "label" ? "span" : "p");
   const base = variant === "eyebrow" ? "ui-eyebrow text-role" : "text-role";
   return (
@@ -111,11 +87,6 @@ export function Text({
       className={className ? `${base} ${className}` : base}
       data-variant={variant === "eyebrow" ? undefined : variant}
       data-tone={tone}
-      data-weight={weight}
-      data-mono={mono ? "true" : undefined}
-      data-tabular={tabular ? "true" : undefined}
-      data-truncate={truncate ? "true" : undefined}
-      data-shrink={shrink === false ? "false" : undefined}
     >
       {children}
     </Tag>

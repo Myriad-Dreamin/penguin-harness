@@ -1,7 +1,7 @@
 /*
- * Semantic text modifiers for `Text` (`tone`, `weight`, `mono`, `truncate`, `tabular`, `shrink`),
- * served into `@layer components` by `theme.css`. Pure tokens, zero Tailwind dependency, so
- * plugins never need to invent per-file `.fgMuted` / `.monoStat` / `.truncateTitle` helper classes.
+ * Type roles (`Text`) — pure token-driven rules served into `@layer components` by `theme.css`.
+ * Only the 6 closed type roles and 3 semantic ink tones live here; layout concerns (truncation,
+ * flex-shrink) and native emphasis (`<strong>`, `<code>`) stay in HTML and CSS.
  */
 
 .text-role[data-variant="body"] {
@@ -34,38 +34,9 @@
 .text-role[data-tone="default"] {
   color: var(--ui-fg);
 }
-.text-role[data-tone="emphasis"] {
-  color: var(--ui-fg-emphasis);
-}
 .text-role[data-tone="muted"] {
   color: var(--ui-fg-muted);
 }
 .text-role[data-tone="subtle"] {
   color: var(--ui-fg-subtle);
-}
-
-.text-role[data-weight="normal"] {
-  font-weight: 400;
-}
-.text-role[data-weight="medium"] {
-  font-weight: 500;
-}
-.text-role[data-weight="semibold"] {
-  font-weight: 600;
-}
-
-.text-role[data-mono="true"] {
-  font-family: var(--ui-font-mono);
-}
-.text-role[data-tabular="true"] {
-  font-variant-numeric: tabular-nums;
-}
-.text-role[data-truncate="true"] {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.text-role[data-shrink="false"] {
-  flex-shrink: 0;
 }

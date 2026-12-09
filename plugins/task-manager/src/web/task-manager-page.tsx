@@ -40,7 +40,6 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
-  Text,
   VisuallyHidden,
   toastSuccess,
 } from "@prismshadow/penguin-ui";
@@ -340,68 +339,42 @@ export function TaskManagerPage() {
       <PageHeader title={words.title} info={words.info} actions={viewSwitcher} />
       <Stack gap="md">
         <Card as="section" padding="sm" aria-label={words.machine}>
-          <Inline wrap align="center" justify="between" gapX="lg" gapY="sm">
-            <Inline wrap align="center" gapX="sm" gapY="xs">
+          <div className={styles.summaryBar}>
+            <Inline wrap align="center" gap="sm">
               <GlyphIcon d={ICONS.server} size={ICON_SIZE.inlineGlyph} tone="muted" />
-              <Text as="span" variant="small" tone="muted" weight="medium">
-                {words.machine}
-              </Text>
-              <Text as="span" variant="body" mono weight="semibold" tone="default">
-                {tree.machine}
-              </Text>
-              <Text as="span" variant="small" tone="subtle">
+              <span className={styles.muted}>{words.machine}</span>
+              <code className={styles.summaryValue}>{tree.machine}</code>
+              <span className={styles.subtle}>
                 {words.machineSummary(tree.users.length, appCount)}
-              </Text>
+              </span>
             </Inline>
             <dl className={styles.summaryList}>
               <div className={styles.summaryItem}>
-                <dt>
-                  <Text as="span" variant="small" tone="muted">
-                    {words.totalTokens}
-                  </Text>
-                </dt>
+                <dt>{words.totalTokens}</dt>
                 <dd>
-                  <Inline align="baseline" gap="xs">
-                    <Text as="span" variant="body" mono weight="semibold" tone="default">
-                      {formatTokens(tree.tokens.total)}
-                    </Text>
-                    <Text as="span" variant="small" tone="subtle">
-                      ({words.requestCount(tree.tokens.requests)})
-                    </Text>
-                  </Inline>
+                  <strong className={styles.summaryValue}>{formatTokens(tree.tokens.total)}</strong>
+                  <span className={styles.subtle}>
+                    ({words.requestCount(tree.tokens.requests)})
+                  </span>
                 </dd>
               </div>
               <div className={styles.summaryItem}>
-                <dt>
-                  <Text as="span" variant="small" tone="muted">
-                    {words.totalCost}
-                  </Text>
-                </dt>
+                <dt>{words.totalCost}</dt>
                 <dd>
-                  <Text as="span" variant="body" mono weight="semibold" tone="default">
+                  <strong className={styles.summaryValue}>
                     {formatCost(tree.tokens.cost, words.unmeasured)}
-                  </Text>
+                  </strong>
                 </dd>
               </div>
               <div className={styles.summaryItem}>
-                <dt>
-                  <Text as="span" variant="small" tone="muted">
-                    {words.sessionCount}
-                  </Text>
-                </dt>
+                <dt>{words.sessionCount}</dt>
                 <dd>
-                  <Inline align="baseline" gap="xs">
-                    <Text as="span" variant="body" mono weight="semibold" tone="default">
-                      {totalSessionCount}
-                    </Text>
-                    <Text as="span" variant="small" tone="subtle">
-                      ({words.processCount(processCount)})
-                    </Text>
-                  </Inline>
+                  <strong className={styles.summaryValue}>{totalSessionCount}</strong>
+                  <span className={styles.subtle}>({words.processCount(processCount)})</span>
                 </dd>
               </div>
             </dl>
-          </Inline>
+          </div>
         </Card>
         {allShownSessions.length === 0 ? (
           <EmptyState title={words.empty} description={words.emptyHint} />
@@ -581,12 +554,10 @@ function FlatSessionTable({
         <TableHeaderCell>
           <Inline align="center" gap="sm">
             <GlyphIcon d={ICONS.bubbleLines} size={ICON_SIZE.inlineGlyph} tone="muted" />
-            <Text as="span" variant="small" weight="semibold" tone="default">
-              {words.sessionCount}
-            </Text>
-            <Text as="span" variant="small" tabular tone="subtle">
+            <strong className={styles.tableTitle}>{words.sessionCount}</strong>
+            <span className={styles.subtle}>
               ({words.sessionBreakdown(runningCount, shownIdleCount, idleTotal)})
-            </Text>
+            </span>
           </Inline>
         </TableHeaderCell>
         <MetricSortHeaders sort={sort} onSort={onSort} />
@@ -641,18 +612,10 @@ function UserSection({
         <TableHeaderCell>
           <Inline align="center" gap="sm">
             <GlyphIcon d={ICONS.user} size={ICON_SIZE.inlineGlyph} tone="muted" />
-            <Text as="span" variant="small" mono tone="muted">
-              {machine}
-            </Text>
-            <Text as="span" variant="small" tone="subtle">
-              &gt;
-            </Text>
-            <Text as="span" variant="small" mono weight="semibold" tone="default">
-              {user.userId}
-            </Text>
-            <Text as="span" variant="small" tabular tone="subtle">
-              ({words.userSessions(sessionCount)})
-            </Text>
+            <code className={styles.muted}>{machine}</code>
+            <span className={styles.subtle}>&gt;</span>
+            <strong className={styles.monoStrong}>{user.userId}</strong>
+            <span className={styles.subtle}>({words.userSessions(sessionCount)})</span>
           </Inline>
         </TableHeaderCell>
         <MetricSortHeaders sort={sort} onSort={onSort} />
@@ -768,40 +731,30 @@ function SessionGroup({
               onClick={() => setOpen((prev) => !prev)}
               className={styles.cellBtn}
             >
-              <Text as="span" tone="muted" shrink={false}>
+              <span className={styles.muted}>
                 <Chevron open={open} size={12} />
-              </Text>
+              </span>
               <GlyphIcon d={icon} size={ICON_SIZE.inlineGlyph} tone="muted" />
-              <Text as="span" variant="small" weight="semibold" tone="default" truncate>
-                {title}
-              </Text>
+              <strong className={`${styles.tableTitle} ${styles.truncate}`}>{title}</strong>
               {meta !== undefined && (
-                <Text as="span" variant="small" tone="muted" truncate>
-                  {meta}
-                </Text>
+                <span className={`${styles.muted} ${styles.truncate}`}>{meta}</span>
               )}
             </button>
           </div>
         </TableCell>
         <TableCell align="right" nowrap>
-          <Text as="span" variant="small" tone="subtle">
-            {words.userSessions(sessions.length)}
-          </Text>
+          <span className={styles.subtle}>{words.userSessions(sessions.length)}</span>
         </TableCell>
         <TableCell numeric nowrap>
-          <Text as="span" variant="small" mono tone="muted">
-            {formatTokens(tokens.total)}
-          </Text>
+          <code className={styles.metricMuted}>{formatTokens(tokens.total)}</code>
         </TableCell>
         <TableCell numeric nowrap>
-          <Text as="span" variant="small" mono tone="muted">
-            {formatCpu(cpu, words.unmeasured)}
-          </Text>
+          <code className={styles.metricMuted}>{formatCpu(cpu, words.unmeasured)}</code>
         </TableCell>
         <TableCell numeric nowrap>
-          <Text as="span" variant="small" mono tone="muted">
+          <code className={styles.metricMuted}>
             {formatMemory(memory, formatBytes, words.unmeasured)}
-          </Text>
+          </code>
         </TableCell>
       </TableRow>
       {open &&
@@ -949,19 +902,15 @@ function SessionRow({
                   className={styles.cellBtn}
                 >
                   <StatusIcon state={status.icon} size="sm" />
-                  <Text as="span" variant="small" mono tone="subtle" shrink={false}>
-                    {shortSessionId(session.sessionId)}
-                  </Text>
-                  <Text as="span" variant="body" weight="medium" tone="default" truncate>
-                    {sessionTitle}
-                  </Text>
-                  <Text as="span" variant="small" tone="muted" truncate>
+                  <code className={styles.sessionId}>{shortSessionId(session.sessionId)}</code>
+                  <strong className={styles.sessionTitle}>{sessionTitle}</strong>
+                  <span className={`${styles.muted} ${styles.truncate}`}>
                     {`${session.agentName} (${words.sourceLabel(session.source)})`}
-                  </Text>
+                  </span>
                   {hasProcesses && (
-                    <Text as="span" variant="small" mono tabular tone="muted" shrink={false}>
+                    <code className={styles.processBadge}>
                       [{words.processCount(session.processes.length)}]
-                    </Text>
+                    </code>
                   )}
                 </button>
               </div>
@@ -970,19 +919,15 @@ function SessionRow({
               <Pill tone={status.tone}>{status.text}</Pill>
             </TableCell>
             <TableCell numeric nowrap>
-              <Text as="span" variant="small" mono weight="medium" tone="default">
-                {formatTokens(session.tokens.total)}
-              </Text>
+              <code className={styles.metricPrimary}>{formatTokens(session.tokens.total)}</code>
             </TableCell>
             <TableCell numeric nowrap>
-              <Text as="span" variant="small" mono tone="muted">
-                {formatCpu(session.cpu, words.unmeasured)}
-              </Text>
+              <code className={styles.metricMuted}>{formatCpu(session.cpu, words.unmeasured)}</code>
             </TableCell>
             <TableCell numeric nowrap>
-              <Text as="span" variant="small" mono tone="muted">
+              <code className={styles.metricMuted}>
                 {formatMemory(session.memory, formatBytes, words.unmeasured)}
-              </Text>
+              </code>
             </TableCell>
           </TableRow>
         )}
@@ -1200,33 +1145,16 @@ function ProcessRow({
         const leadContent = (
           <>
             <StatusIcon state={status.icon} size="xs" />
-            <Text as="span" variant="small" weight="medium" tone="muted" shrink={false}>
-              {display.label}
-            </Text>
+            <span className={styles.processKind}>{display.label}</span>
             {subagentSessionId !== null && (
-              <Text as="span" variant="small" mono tone="subtle" shrink={false}>
-                {shortSessionId(subagentSessionId)}
-              </Text>
+              <code className={styles.sessionId}>{shortSessionId(subagentSessionId)}</code>
             )}
-            <Text
-              as="code"
-              variant="small"
-              mono
-              tone="default"
-              truncate
-              className={styles.processCode}
-            >
-              {display.code}
-            </Text>
+            <code className={styles.processCode}>{display.code}</code>
             {display.subtitle !== undefined && (
-              <Text as="span" variant="small" tone="subtle" truncate>
-                — {display.subtitle}
-              </Text>
+              <span className={`${styles.subtle} ${styles.truncate}`}>— {display.subtitle}</span>
             )}
             {process.pid !== null && (
-              <Text as="span" variant="small" mono tone="subtle" shrink={false}>
-                {words.pid(process.pid)}
-              </Text>
+              <code className={styles.sessionId}>{words.pid(process.pid)}</code>
             )}
           </>
         );
@@ -1263,19 +1191,15 @@ function ProcessRow({
               <Pill tone={status.tone}>{status.text}</Pill>
             </TableCell>
             <TableCell numeric nowrap>
-              <Text as="span" variant="small" mono tone="subtle">
-                {words.unmeasured}
-              </Text>
+              <code className={styles.metricSubtle}>{words.unmeasured}</code>
             </TableCell>
             <TableCell numeric nowrap>
-              <Text as="span" variant="small" mono tone="muted">
-                {formatCpu(process.cpu, words.unmeasured)}
-              </Text>
+              <code className={styles.metricMuted}>{formatCpu(process.cpu, words.unmeasured)}</code>
             </TableCell>
             <TableCell numeric nowrap>
-              <Text as="span" variant="small" mono tone="muted">
+              <code className={styles.metricMuted}>
                 {formatMemory(process.memory, formatBytes, words.unmeasured)}
-              </Text>
+              </code>
             </TableCell>
           </TableRow>
         );

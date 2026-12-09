@@ -1,7 +1,19 @@
 /*
- * Minimal scoped layout styles for the Task Manager semantic table (`<table>`, `<dl>`, `<tfoot>`).
- * Column alignment and table framing come natively from `@prismshadow/penguin-ui`'s `<Table>`.
+ * Scoped layout & typographic polish for the Task Manager semantic table (`<table>`, `<dl>`).
+ * Native HTML (`<code>`, `<strong>`, `<dl>`, `<table>`) carries semantics; CSS owns layout,
+ * truncation, and non-shrinking flex slots.
  */
+
+.summaryBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: calc(var(--ui-space-unit) * 6);
+  row-gap: calc(var(--ui-space-unit) * 2);
+  font-size: var(--ui-text-small-size);
+  line-height: var(--ui-text-small-lh);
+}
 
 .summaryList {
   margin: 0;
@@ -19,8 +31,42 @@
   gap: calc(var(--ui-space-unit) * 1);
 }
 
+.summaryItem dt {
+  color: var(--ui-fg-muted);
+}
+
 .summaryItem dd {
   margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(var(--ui-space-unit) * 1);
+}
+
+.summaryValue {
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-body-size);
+  line-height: var(--ui-text-body-lh);
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.tableTitle {
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.monoStrong {
+  font-family: var(--ui-font-mono);
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.muted {
+  color: var(--ui-fg-muted);
+}
+
+.subtle {
+  color: var(--ui-fg-subtle);
 }
 
 .leadCell {
@@ -66,23 +112,7 @@
   color: var(--ui-fg);
 }
 
-.cellBtn {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 0%;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: calc(var(--ui-space-unit) * 2);
-  row-gap: calc(var(--ui-space-unit) * 0.5);
-  background: transparent;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
+.cellBtn,
 .cellStatic {
   display: flex;
   min-width: 0;
@@ -93,12 +123,83 @@
   row-gap: calc(var(--ui-space-unit) * 0.5);
 }
 
+.cellBtn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sessionId {
+  flex-shrink: 0;
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-small-size);
+  line-height: var(--ui-text-small-lh);
+  color: var(--ui-fg-subtle);
+}
+
+.sessionTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ui-text-body-size);
+  line-height: var(--ui-text-body-lh);
+  font-weight: 500;
+  color: var(--ui-fg);
+}
+
+.processBadge {
+  flex-shrink: 0;
+  font-family: var(--ui-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg-muted);
+}
+
+.metricPrimary {
+  font-family: var(--ui-font-mono);
+  font-weight: 500;
+  color: var(--ui-fg);
+}
+
+.metricMuted {
+  font-family: var(--ui-font-mono);
+  color: var(--ui-fg-muted);
+}
+
+.metricSubtle {
+  font-family: var(--ui-font-mono);
+  color: var(--ui-fg-subtle);
+}
+
 .processRow {
   cursor: context-menu;
 }
 
+.processKind {
+  flex-shrink: 0;
+  font-weight: 500;
+  color: var(--ui-fg-muted);
+}
+
 .processCode {
+  min-width: 0;
   max-width: 24rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ui-font-mono);
+  color: var(--ui-fg);
 }
 
 .footerBar {

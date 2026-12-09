@@ -1,9 +1,9 @@
 /**
- * Core layout primitives (`Stack` and `Inline`) backed by `primitives.css` (served into
- * `@layer components` by `theme.css`) and the active theme's `--ui-space-unit` density scale.
+ * Minimal layout & accessibility primitives (`Stack`, `Inline`, `VisuallyHidden`) backed by
+ * `primitives.css` (served into `@layer components` by `theme.css`) and `--ui-space-unit`.
  *
- * Neither component emits Tailwind utility classes, so plugins and external consumers can compose
- * layouts without depending on the host's Tailwind build scan.
+ * Kept intentionally small: direction, token-stepped gap, alignment, and wrapping. Component-
+ * specific layout rules (truncation, flex-shrink, custom column gaps) belong in CSS.
  */
 import type { HTMLAttributes, ReactNode } from "react";
 
@@ -16,18 +16,15 @@ export interface StackProps extends HTMLAttributes<HTMLElement> {
   gap?: SpaceStep;
   align?: LayoutAlign;
   justify?: LayoutJustify;
-  /** Draws a 1px `--ui-line-muted` divider between adjacent children. */
-  divided?: boolean;
   children?: ReactNode;
 }
 
-/** Vertical flex stack with token-scaled spacing and optional hairline row dividers. */
+/** Vertical flex stack with token-scaled spacing. */
 export function Stack({
   as: Tag = "div",
   gap = "none",
   align,
   justify,
-  divided = false,
   className = "",
   children,
   ...rest
@@ -38,7 +35,6 @@ export function Stack({
       data-gap={gap !== "none" ? gap : undefined}
       data-align={align}
       data-justify={justify}
-      data-divided={divided ? "true" : undefined}
       className={className ? `layout-stack ${className}` : "layout-stack"}
     >
       {children}
@@ -49,13 +45,9 @@ export function Stack({
 export interface InlineProps extends HTMLAttributes<HTMLElement> {
   as?: "div" | "span" | "header" | "footer" | "nav";
   gap?: SpaceStep;
-  gapX?: SpaceStep;
-  gapY?: SpaceStep;
   align?: LayoutAlign;
   justify?: LayoutJustify;
   wrap?: boolean;
-  grow?: boolean;
-  tabular?: boolean;
   children?: ReactNode;
 }
 
@@ -63,13 +55,9 @@ export interface InlineProps extends HTMLAttributes<HTMLElement> {
 export function Inline({
   as: Tag = "div",
   gap = "none",
-  gapX,
-  gapY,
   align,
   justify,
   wrap = false,
-  grow = false,
-  tabular = false,
   className = "",
   children,
   ...rest
@@ -78,13 +66,9 @@ export function Inline({
     <Tag
       {...rest}
       data-gap={gap !== "none" ? gap : undefined}
-      data-gap-x={gapX && gapX !== "none" ? gapX : undefined}
-      data-gap-y={gapY && gapY !== "none" ? gapY : undefined}
       data-align={align}
       data-justify={justify}
       data-wrap={wrap ? "true" : undefined}
-      data-grow={grow ? "true" : undefined}
-      data-tabular={tabular ? "true" : undefined}
       className={className ? `layout-inline ${className}` : "layout-inline"}
     >
       {children}
