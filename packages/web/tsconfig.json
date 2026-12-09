@@ -5,7 +5,6 @@
     "types": ["vite/client"],
     "jsx": "react-jsx",
     "useDefineForClassFields": true,
-    "rootDirs": ["../..", "../../.cache/css-types"],
     "paths": {
       "@prismshadow/penguin-library-agent/web": ["../../library/agent/src/web/index.ts"],
       "@prismshadow/penguin-library-agent/web/*": ["../../library/agent/src/web/*"],
@@ -60,13 +59,7 @@
       "@prismshadow/penguin-web/test/machines": ["./src/state/machines.tsx"],
       "@prismshadow/penguin-web/test/ui-strings": ["./src/lib/ui-strings.ts"],
       "@prismshadow/penguin-web/test/plugin-host": ["./src/web-app/plugin-host.ts"]
-    },
-    "allowArbitraryExtensions": true,
-    "plugins": [
-      {
-        "name": "@css-modules-kit/ts-plugin"
-      }
-    ]
+    }
   },
   "include": [
     "src",
@@ -76,9 +69,5 @@
     "vitest.config.ts",
     "../../library/*/src/web/test",
     "../../plugins/*/test/web"
-  ],
-  "cmkOptions": {
-    "enabled": true,
-    "arbitraryExtensions": true
-  }
+  ]
 }

@@ -23,21 +23,15 @@ importers:
 
   .:
     devDependencies:
-      '@css-modules-kit/codegen':
-        specifier: ^1.4.2
-        version: 1.4.2(typescript@5.9.3)
       '@css-modules-kit/stylelint-plugin':
         specifier: ^1.4.2
         version: 1.4.2(stylelint@17.16.0(supports-color@10.2.2)(typescript@5.9.3))
-      '@css-modules-kit/ts-plugin':
-        specifier: ^1.4.2
-        version: 1.4.2(typescript@5.9.3)
       '@prismshadow/penguin-cli':
         specifier: workspace:*
-        version: file:packages/cli(micromark-util-types@2.0.2)(micromark@4.0.2(supports-color@10.2.2))(supports-color@10.2.2)
+        version: file:packages/cli(debug@4.4.3(supports-color@10.2.2))(micromark-util-types@2.0.2)(micromark@4.0.2(supports-color@10.2.2))(supports-color@10.2.2)(ws@8.21.0)(zod@4.6.7)
       '@prismshadow/penguin-core':
         specifier: workspace:*
-        version: file:packages/core(supports-color@10.2.2)(ws@8.21.0)
+        version: file:packages/core(supports-color@10.2.2)(ws@8.21.0)(zod@4.6.7)
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.3
@@ -3191,19 +3185,6 @@ packages:
   '@chevrotain/utils@13.2.0':
     resolution: {integrity: sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q==}
 
-  '@css-modules-kit/codegen@1.4.2':
-    resolution: {integrity: sha512-wVjjKh0dTu4iCXV9m6Hqv5EDO1SuU8BKwKff2EDf3tr83Kumzm3tH7OZ2Uqc+BJjKmnuYqUAF3+cvf83OVYS7w==}
-    engines: {node: '>=22.12.0'}
-    hasBin: true
-    peerDependencies:
-      typescript: ^5.7.3 || ^6.0.0
-
-  '@css-modules-kit/core-strada@1.4.2':
-    resolution: {integrity: sha512-IS4HsgxQ1h1qA6XfqJUfzRViq+iDx6K7wH71FxuvDmGNZZJfKXWJdRthIwx/xh7rPs3I2DfffZ2REH1EyXxgjQ==}
-    engines: {node: '>=22.12.0'}
-    peerDependencies:
-      typescript: ^5.7.3 || ^6.0.0
-
   '@css-modules-kit/core@1.4.2':
     resolution: {integrity: sha512-S+PUmpByTIR2QQrGa9SEBMd1d4rFLux9vkbWZdO/d46zFsWdM41Idut1nexxWpG43YC/7Z6P8h6lF+TL2Ezm9w==}
     engines: {node: '>=22.12.0'}
@@ -3213,12 +3194,6 @@ packages:
     engines: {node: '>=22.12.0'}
     peerDependencies:
       stylelint: ^16.0.0 || ^17.0.0
-
-  '@css-modules-kit/ts-plugin@1.4.2':
-    resolution: {integrity: sha512-AjSLd5gDxlM2R1HonTk5criEuMNzIyIFgYeluN1EKVABjaniCe7jPyT7uLAvLkWcoMhxMaGIvyW9x6nFaj7WbA==}
-    engines: {node: '>=22.12.0'}
-    peerDependencies:
-      typescript: ^5.6.3 || ^6.0.0
 
   '@csstools/color-helpers@6.1.2':
     resolution: {integrity: sha512-grhRy3OKmniaAEKXMjua5z/EODX0MSqBGjunw8+j/3HQjOnahs2AGhvEOIYVUWcU6ScApbhLhVrQTX8XqrMrow==}
@@ -4924,28 +4899,6 @@ packages:
   '@vitest/utils@4.1.12':
     resolution: {integrity: sha512-Q3awXrwOfEV+qc3WmO5ONyE0yO7Q1gQ9/oyHxGLZ/pl7N3NO/ZztqQwKLuwMkV+CA1JYSIeO3gkHnRDIo4AVaA==}
 
-  '@volar/language-core@2.4.33':
-    resolution: {integrity: sha512-L9ca3VBXO/2kmch+W9DZScEPbtRgHMG1bI+ok9an6bRrV3faaLZMO6pv+H65VHkO2DGWXeRMu+06kl6TYrm7DA==}
-
-  '@volar/language-service@2.4.33':
-    resolution: {integrity: sha512-efPlcF4VtcrPtj7XhhnNSF0eXfdowo2Kw/vLMD9Hn71dQzaWi/hNsLQ9vChZyMV7dK74jnL2jU9vtD/vkDslBw==}
-    peerDependencies:
-      typescript: <7
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
-  '@volar/source-map@2.4.33':
-    resolution: {integrity: sha512-wyixlrG2LrwZ3SdQSMn5MZV4++j5BjD7Q0gxaHW1I3XBjXfMN5Dvs7vQvaJJu5n6+xFi0ruGyZK5sprlcYzCsw==}
-
-  '@volar/typescript@2.4.33':
-    resolution: {integrity: sha512-SIcmP2yg3JHT5E+D1CfXVbC1yZM0l+Hg+KJKPg11Otlh8rjVwZbB3jqCY38l9hA/HacFkdt/6txLGfnewC+dNw==}
-    peerDependencies:
-      typescript: <7
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
     engines: {node: '>=10.0.0'}
@@ -5300,10 +5253,6 @@ packages:
   chokidar@4.0.3:
     resolution: {integrity: sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==}
     engines: {node: '>= 14.16.0'}
-
-  chokidar@5.0.0:
-    resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
-    engines: {node: '>= 20.19.0'}
 
   chownr@3.0.0:
     resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
@@ -7192,9 +7141,6 @@ packages:
     resolution: {integrity: sha512-CiyeOxFT/JZyN5m0z9PfXw4SCBJ6Sygz1Dpl0wqjlhDEGGBP1GnsUVEL0p63hoG1fcj3fHynXi9NYO4nWOL+qQ==}
     engines: {node: '>= 0.8'}
 
-  path-browserify@1.0.1:
-    resolution: {integrity: sha512-b7uo2UCUOYZcnF/3ID0lulOJi/bafxa1xPe7ZPsammBSpjSWQkjNxlt635YGS2MiR9GjvuXCtz2emr3jbsz98g==}
-
   path-data-parser@0.1.0:
     resolution: {integrity: sha512-NOnmBpt5Y2RWbuv0LMzsayp3lVylAHLPUTut412ZA3l+C4uw4ZVkQbjShYCQ8TCpUMdPapr4YjUqLYD6v68j+w==}
 
@@ -7443,10 +7389,6 @@ packages:
   readdirp@4.1.2:
     resolution: {integrity: sha512-GDhwkLfywWL2s6vEjyhri+eXmfH6j1L7JE27WhqLeYzoh/A3DBaYGEj2H/HFZCn/kMfim73FXxEJTw06WtxQwg==}
     engines: {node: '>= 14.18.0'}
-
-  readdirp@5.1.1:
-    resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
-    engines: {node: '>= 20.19.0'}
 
   reflect.getprototypeof@1.0.10:
     resolution: {integrity: sha512-00o4I+DVrefhv+nX0ulyi3biSHCPDe+yLv5o/p6d/UVlirijB8E16FtfwSAi4g3tcqrQ4lRAqQSoFEZJehYEcw==}
@@ -8250,22 +8192,6 @@ packages:
       jsdom:
         optional: true
 
-  vscode-jsonrpc@10.0.2:
-    resolution: {integrity: sha512-U6K7wa1t8jTZf7eoHJLKSNdHE0oi9r/+/4TSXWPSLQ2FSQVMYLR5TvzQHrYjwW/lLjq0eTm+pi8vWz4jSV7o4w==}
-    engines: {node: '>=14.17.0'}
-
-  vscode-languageserver-protocol@3.18.7:
-    resolution: {integrity: sha512-5oItSZDTTehe0zXzwJCFUMso6RfUb2FWVTFfQxAesV3nTbkY1hjW3O6q8872M9TACEXFcALaU5xU37sGudYI8g==}
-
-  vscode-languageserver-textdocument@1.0.16:
-    resolution: {integrity: sha512-qeNEuOi9a3qkqRf7Gfez2WL2VwlBTLCNekHBGO9kxPVUp9XuY15yfTJ9jwvOwKI0I2MhUUfZq95NSp+LK1CLQg==}
-
-  vscode-languageserver-types@3.18.6:
-    resolution: {integrity: sha512-DEDtik4YupS+nOg4JxqJ2H5ec/m4tTD9a5mGcBVGYkQKZQo1AIF3ZToiP8+A0kUzyhyqX5dMnPDEnhtmzts7GA==}
-
-  vscode-uri@3.2.0:
-    resolution: {integrity: sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg==}
-
   w3c-xmlserializer@6.0.0:
     resolution: {integrity: sha512-4Nsy8K5Tr6SPDH9jhKJOHf7ChDrc1zufZTVSF7x72hwuEXBqxqk9G6cK+K2NRUtB3iELRJqjXb4JPDMBjMTl2Q==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
@@ -8944,18 +8870,6 @@ snapshots:
 
   '@chevrotain/utils@13.2.0': {}
 
-  '@css-modules-kit/codegen@1.4.2(typescript@5.9.3)':
-    dependencies:
-      '@css-modules-kit/core': 1.4.2
-      '@css-modules-kit/core-strada': 1.4.2(typescript@5.9.3)
-      chokidar: 5.0.0
-      typescript: 5.9.3
-
-  '@css-modules-kit/core-strada@1.4.2(typescript@5.9.3)':
-    dependencies:
-      '@css-modules-kit/core': 1.4.2
-      typescript: 5.9.3
-
   '@css-modules-kit/core@1.4.2':
     dependencies:
       postcss: 8.5.23
@@ -8967,14 +8881,6 @@ snapshots:
     dependencies:
       '@css-modules-kit/core': 1.4.2
       stylelint: 17.16.0(supports-color@10.2.2)(typescript@5.9.3)
-
-  '@css-modules-kit/ts-plugin@1.4.2(typescript@5.9.3)':
-    dependencies:
-      '@css-modules-kit/core': 1.4.2
-      '@css-modules-kit/core-strada': 1.4.2(typescript@5.9.3)
-      '@volar/language-core': 2.4.33
-      '@volar/typescript': 2.4.33(typescript@5.9.3)
-      typescript: 5.9.3
 
   '@csstools/color-helpers@6.1.2': {}
 
@@ -9653,6 +9559,48 @@ snapshots:
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - bufferutil
+      - supports-color
+      - utf-8-validate
+      - ws
+      - zod
+
+  '@prismshadow/penguin-cli@file:packages/cli(debug@4.4.3(supports-color@10.2.2))(micromark-util-types@2.0.2)(micromark@4.0.2(supports-color@10.2.2))(supports-color@10.2.2)(ws@8.21.0)(zod@4.6.7)':
+    dependencies:
+      '@modelcontextprotocol/client': 2.3.1
+      '@napi-rs/triples': 2.2.1
+      '@penguinharness/agent-company': file:plugins/agent-company
+      '@penguinharness/agent-development': file:plugins/agent-development
+      '@penguinharness/agent-state-git': file:plugins/agent-state-git
+      '@penguinharness/browser-automation': file:plugins/browser-automation
+      '@penguinharness/computer-use': file:plugins/computer-use
+      '@penguinharness/data-analysis': file:plugins/data-analysis
+      '@penguinharness/goal': file:plugins/goal
+      '@penguinharness/model-development': file:plugins/model-development
+      '@penguinharness/multimodal-tools': file:plugins/multimodal-tools
+      '@penguinharness/penguin-support': file:plugins/penguin-support
+      '@penguinharness/plan': file:plugins/plan
+      '@penguinharness/software-development': file:plugins/software-development
+      '@penguinharness/storage': file:plugins/storage
+      '@penguinharness/task-manager': file:plugins/task-manager
+      '@penguinharness/trace-lookup': file:plugins/trace-lookup
+      '@penguinharness/use-bento-slides': file:plugins/use-bento-slides
+      '@prismshadow/a2ui': file:packages/a2ui
+      '@prismshadow/mmsp': 0.5.12(supports-color@10.2.2)(ws@8.21.0)(zod@4.6.7)
+      '@prismshadow/penguin-core': file:packages/core(supports-color@10.2.2)(ws@8.21.0)(zod@4.6.7)
+      '@prismshadow/penguin-server': file:packages/server(debug@4.4.3(supports-color@10.2.2))(micromark-util-types@2.0.2)(micromark@4.0.2(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7)
+      commander: 13.1.0
+      detect-libc: 2.1.2
+      dotenv: 17.4.2
+      fflate: 0.8.3
+      semver: 7.8.6
+      smol-toml: 1.9.1
+      yaml: 2.9.0
+    transitivePeerDependencies:
+      - '@modelcontextprotocol/sdk'
+      - bufferutil
+      - debug
+      - micromark
+      - micromark-util-types
       - supports-color
       - utf-8-validate
       - ws
@@ -11649,6 +11597,70 @@ snapshots:
       - ws
       - zod
 
+  '@prismshadow/penguin-server@file:packages/server(debug@4.4.3(supports-color@10.2.2))(micromark-util-types@2.0.2)(micromark@4.0.2(supports-color@10.2.2))(supports-color@10.2.2)(zod@4.6.7)':
+    dependencies:
+      '@hono/node-server': 2.0.12(hono@4.13.13)
+      '@larksuiteoapi/node-sdk': 1.73.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@penguinharness/agent-company': file:plugins/agent-company
+      '@penguinharness/agent-development': file:plugins/agent-development
+      '@penguinharness/agent-state-git': file:plugins/agent-state-git
+      '@penguinharness/browser-automation': file:plugins/browser-automation
+      '@penguinharness/computer-use': file:plugins/computer-use
+      '@penguinharness/data-analysis': file:plugins/data-analysis
+      '@penguinharness/goal': file:plugins/goal
+      '@penguinharness/model-development': file:plugins/model-development
+      '@penguinharness/multimodal-tools': file:plugins/multimodal-tools
+      '@penguinharness/penguin-support': file:plugins/penguin-support
+      '@penguinharness/plan': file:plugins/plan
+      '@penguinharness/software-development': file:plugins/software-development
+      '@penguinharness/storage': file:plugins/storage
+      '@penguinharness/task-manager': file:plugins/task-manager
+      '@penguinharness/trace-lookup': file:plugins/trace-lookup
+      '@penguinharness/use-bento-slides': file:plugins/use-bento-slides
+      '@prismshadow/a2ui': file:packages/a2ui
+      '@prismshadow/amsp': file:packages/amsp
+      '@prismshadow/mmsp': 0.5.12(supports-color@10.2.2)(ws@8.21.0)(zod@4.6.7)
+      '@prismshadow/penguin-core': file:packages/core(supports-color@10.2.2)(ws@8.21.0)(zod@4.6.7)
+      '@types/node': 24.13.3
+      '@xterm/headless': 5.5.0
+      commander: 13.1.0
+      css-tree: 3.2.1
+      dotenv: 17.4.2
+      fflate: 0.8.3
+      hono: 4.13.13
+      isomorphic-git: 1.44.10
+      mdast-util-gfm-footnote: 2.1.0(supports-color@10.2.2)
+      mdast-util-gfm-strikethrough: 2.0.0(supports-color@10.2.2)
+      mdast-util-gfm-table: 2.0.0(supports-color@10.2.2)
+      mdast-util-gfm-task-list-item: 2.0.0(supports-color@10.2.2)
+      micromark-extension-cjk-friendly: 2.0.2(micromark-util-types@2.0.2)(micromark@4.0.2(supports-color@10.2.2))
+      micromark-extension-gfm-footnote: 2.1.0
+      micromark-extension-gfm-strikethrough: 2.1.0
+      micromark-extension-gfm-table: 2.1.1
+      micromark-extension-gfm-task-list-item: 2.1.0
+      minimatch: 10.2.6
+      node-pty: 1.1.0
+      parse5: 8.0.1
+      remark-parse: 11.0.0(supports-color@10.2.2)
+      safe-regex: 2.1.1
+      smol-toml: 1.9.1
+      tar: 7.5.22
+      typescript: 5.9.3
+      undici: 7.30.1
+      unified: 11.0.5
+      which: 5.0.0
+      ws: 8.21.0
+      yaml: 2.9.0
+    transitivePeerDependencies:
+      - '@modelcontextprotocol/sdk'
+      - bufferutil
+      - debug
+      - micromark
+      - micromark-util-types
+      - supports-color
+      - utf-8-validate
+      - zod
+
   '@prismshadow/penguin-server@file:packages/server(micromark-util-types@2.0.2)(micromark@4.0.2(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
       '@hono/node-server': 2.0.12(hono@4.13.13)
@@ -12638,30 +12650,6 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
 
-  '@volar/language-core@2.4.33':
-    dependencies:
-      '@volar/source-map': 2.4.33
-
-  '@volar/language-service@2.4.33(typescript@5.9.3)':
-    dependencies:
-      '@volar/language-core': 2.4.33
-      vscode-languageserver-protocol: 3.18.7
-      vscode-languageserver-textdocument: 1.0.16
-      vscode-uri: 3.2.0
-    optionalDependencies:
-      typescript: 5.9.3
-
-  '@volar/source-map@2.4.33': {}
-
-  '@volar/typescript@2.4.33(typescript@5.9.3)':
-    dependencies:
-      '@volar/language-core': 2.4.33
-      '@volar/language-service': 2.4.33(typescript@5.9.3)
-      path-browserify: 1.0.1
-      vscode-uri: 3.2.0
-    optionalDependencies:
-      typescript: 5.9.3
-
   '@xmldom/xmldom@0.8.15': {}
 
   '@xterm/addon-clipboard@0.1.0(@xterm/xterm@5.5.0)':
@@ -13062,10 +13050,6 @@ snapshots:
     dependencies:
       readdirp: 4.1.2
 
-  chokidar@5.0.0:
-    dependencies:
-      readdirp: 5.1.1
-
   chownr@3.0.0: {}
 
   chromium-pickle-js@0.2.0: {}
@@ -13189,7 +13173,7 @@ snapshots:
   css-tree@3.2.1:
     dependencies:
       mdn-data: 2.27.1
-      source-map-js: 1.2.2
+      source-map-js: 1.3.0
 
   csstype@3.2.3: {}
 
@@ -14777,7 +14761,7 @@ snapshots:
     dependencies:
       '@babel/parser': 7.29.7
       '@babel/types': 7.29.7
-      source-map-js: 1.2.2
+      source-map-js: 1.3.0
 
   make-dir@4.0.0:
     dependencies:
@@ -15450,8 +15434,6 @@ snapshots:
 
   parseurl@1.3.3: {}
 
-  path-browserify@1.0.1: {}
-
   path-data-parser@0.1.0: {}
 
   path-expression-matcher@1.5.0: {}
@@ -15696,8 +15678,6 @@ snapshots:
       string_decoder: 1.3.0
 
   readdirp@4.1.2: {}
-
-  readdirp@5.1.1: {}
 
   reflect.getprototypeof@1.0.10:
     dependencies:
@@ -16638,7 +16618,7 @@ snapshots:
       esbuild: 0.28.1
       fdir: 6.5.0(picomatch@4.0.4)
       picomatch: 4.0.4
-      postcss: 8.5.23
+      postcss: 8.5.34
       rollup: 4.62.0
       tinyglobby: 0.2.17
     optionalDependencies:
@@ -16677,19 +16657,6 @@ snapshots:
       jsdom: 30.1.2(@noble/hashes@1.8.0)
     transitivePeerDependencies:
       - msw
-
-  vscode-jsonrpc@10.0.2: {}
-
-  vscode-languageserver-protocol@3.18.7:
-    dependencies:
-      vscode-jsonrpc: 10.0.2
-      vscode-languageserver-types: 3.18.6
-
-  vscode-languageserver-textdocument@1.0.16: {}
-
-  vscode-languageserver-types@3.18.6: {}
-
-  vscode-uri@3.2.0: {}
 
   w3c-xmlserializer@6.0.0:
     dependencies:

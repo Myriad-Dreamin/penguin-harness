@@ -447,7 +447,7 @@ export function TaskManagerPage() {
  */
 function MetricSortHeaders({ sort, onSort }: { sort: SortState; onSort: (key: SortKey) => void }) {
   const words = S.tasks;
-  const cols: readonly { key: SortKey; label: string; width: string }[] = [
+  const cols: readonly { key: SortKey; label: string; width: string | undefined }[] = [
     { key: "status", label: words.colStatus, width: COL_STATUS },
     { key: "tokens", label: words.colTokens, width: COL_TOKENS },
     { key: "cpu", label: words.colCpu, width: COL_CPU },
