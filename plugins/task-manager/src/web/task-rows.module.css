@@ -1,0 +1,149 @@
+/*
+ * Scoped layout styles for Task Manager table rows (group, session, and nested process `<tr>`s).
+ */
+
+.leadCell {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ui-space-unit) * 1.5);
+  min-width: 0;
+}
+
+.leadCell[data-indent="group"] {
+  padding-left: calc(var(--ui-space-unit) * 2);
+}
+
+.leadCell[data-indent="session"] {
+  padding-left: calc(var(--ui-space-unit) * 4);
+}
+
+.leadCell[data-indent="process"] {
+  padding-left: calc(var(--ui-space-unit) * 8);
+}
+
+.toggleSlot,
+.toggleBtn {
+  display: flex;
+  height: calc(var(--ui-space-unit) * 6);
+  width: calc(var(--ui-space-unit) * 6);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggleBtn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-fg-muted);
+  cursor: pointer;
+}
+
+.toggleBtn:hover {
+  background-color: var(--wallpaper-hover-fill, var(--ui-surface-muted));
+  color: var(--ui-fg);
+}
+
+.cellBtn,
+.cellStatic {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0%;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(var(--ui-space-unit) * 2);
+  row-gap: calc(var(--ui-space-unit) * 0.5);
+}
+
+.cellBtn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groupTitle {
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.muted {
+  color: var(--ui-fg-muted);
+}
+
+.subtle {
+  color: var(--ui-fg-subtle);
+}
+
+.sessionId {
+  flex-shrink: 0;
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-small-size);
+  line-height: var(--ui-text-small-lh);
+  color: var(--ui-fg-subtle);
+}
+
+.sessionTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ui-text-body-size);
+  line-height: var(--ui-text-body-lh);
+  font-weight: 500;
+  color: var(--ui-fg);
+}
+
+.processBadge {
+  flex-shrink: 0;
+  font-family: var(--ui-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg-muted);
+}
+
+.metricPrimary {
+  font-family: var(--ui-font-mono);
+  font-weight: 500;
+  color: var(--ui-fg);
+}
+
+.metricMuted {
+  font-family: var(--ui-font-mono);
+  color: var(--ui-fg-muted);
+}
+
+.metricSubtle {
+  font-family: var(--ui-font-mono);
+  color: var(--ui-fg-subtle);
+}
+
+.processRow {
+  cursor: context-menu;
+}
+
+.processKind {
+  flex-shrink: 0;
+  font-weight: 500;
+  color: var(--ui-fg-muted);
+}
+
+.processCode {
+  min-width: 0;
+  max-width: 24rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ui-font-mono);
+  color: var(--ui-fg);
+}
