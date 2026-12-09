@@ -30,7 +30,6 @@ export function GlyphIcon({
   className = "",
   filled = false,
   decor,
-  tone,
 }: {
   d: string;
   size?: number;
@@ -39,8 +38,6 @@ export function GlyphIcon({
   filled?: boolean;
   /** Decorative beside a label that already says it: a theme may recolour or hide the icon. */
   decor?: IconDecorRole;
-  /** Semantic ink tone; defaults to inheriting `currentColor`. */
-  tone?: "muted" | "subtle";
 }) {
   const name = iconNameOf(d);
   const line = <path d={d} fill={filled ? "currentColor" : "none"} />;
@@ -57,15 +54,7 @@ export function GlyphIcon({
       style={{ strokeWidth: "var(--ui-icon-stroke, 1.7)" }}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={[
-        "block shrink-0",
-        decor === undefined ? "" : "ui-icon-decor",
-        tone === undefined ? "" : `layout-tone-${tone}`,
-        className,
-        name === undefined ? "" : "ui-glyph",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      className={`block shrink-0 ${decor === undefined ? "" : "ui-icon-decor"} ${className}${name === undefined ? "" : " ui-glyph"}`}
       data-role={decor}
       data-tint={decor === undefined || name === undefined ? undefined : ICON_TINTS[name]}
       aria-hidden

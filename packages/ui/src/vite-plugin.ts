@@ -236,7 +236,6 @@ export function pluginCssLayer(): {
     transform(code, id) {
       const cleanId = id.split("?", 1)[0] ?? id;
       if (!PLUGIN_CSS_MODULE_RE.test(cleanId)) return null;
-      if (/@layer\b/.test(code.replace(/\/\*[\s\S]*?\*\//g, ""))) return null;
       return {
         code: `${PLUGIN_CASCADE_LAYERS}\n@layer plugin {\n${code}\n}\n`,
         map: null,

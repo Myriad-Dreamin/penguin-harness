@@ -36,7 +36,12 @@ import {
   sumSessionTokens,
   type SortState,
 } from "./task-model";
-import type { TaskManagerActions } from "./use-task-manager-vm";
+import {
+  copyToClipboard,
+  openSessionRoute,
+  openSessionTab,
+  type TaskManagerCommands,
+} from "./use-task-manager-vm";
 import styles from "./task-rows.module.css";
 
 /** Shared 4 trailing metric `<td>` cells (`Status`, `Tokens`, `CPU`, `Memory`). */
@@ -82,11 +87,11 @@ function MetricCells({
 export function AppGroup({
   app,
   sort,
-  actions,
+  commands,
 }: {
   app: TaskAppInfo;
   sort: SortState;
-  actions: TaskManagerActions;
+  commands: TaskManagerCommands;
 }) {
   const resources = sumSessionResources(app.sessions);
   const sorted = [...app.sessions].sort((a, b) => compareSessionsBySort(a, b, sort));
@@ -99,7 +104,7 @@ export function AppGroup({
       cpu={resources.cpu}
       memory={resources.memory}
       sessions={sorted}
-      actions={actions}
+      commands={commands}
     />
   );
 }
@@ -108,11 +113,11 @@ export function AppGroup({
 export function DirectSessionsGroup({
   sessions,
   sort,
-  actions,
+  commands,
 }: {
   sessions: readonly TaskSessionInfo[];
   sort: SortState;
-  actions: TaskManagerActions;
+  commands: TaskManagerCommands;
 }) {
   const resources = sumSessionResources(sessions);
   const sorted = [...sessions].sort((a, b) => compareSessionsBySort(a, b, sort));
@@ -124,7 +129,7 @@ export function DirectSessionsGroup({
       cpu={resources.cpu}
       memory={resources.memory}
       sessions={sorted}
-      actions={actions}
+      commands={commands}
     />
   );
 }
@@ -137,7 +142,7 @@ function SessionGroup({
   cpu,
   memory,
   sessions,
-  actions,
+  commands,
 }: {
   icon: string;
   title: string;
@@ -146,7 +151,7 @@ function SessionGroup({
   cpu: number | null;
   memory: number | null;
   sessions: readonly TaskSessionInfo[];
-  actions: TaskManagerActions;
+  commands: TaskManagerCommands;
 }) {
   const [open, setOpen] = useState(true);
   return (
@@ -163,7 +168,7 @@ function SessionGroup({
               <span className={styles.muted}>
                 <Chevron open={open} size={12} />
               </span>
-              <GlyphIcon d={icon} size={ICON_SIZE.inlineGlyph} tone="muted" />
+              <GlyphIcon d={icon} size={ICON_SIZE.inlineGlyph} className={styles.muted} />
               <strong className={`${styles.groupTitle} ${styles.truncate}`}>{title}</strong>
               {meta !== undefined && (
                 <span className={`${styles.muted} ${styles.truncate}`}>{meta}</span>
@@ -182,7 +187,7 @@ function SessionGroup({
       </TableRow>
       {open &&
         sessions.map((session) => (
-          <SessionRow key={session.sessionId} session={session} actions={actions} />
+          <SessionRow key={session.sessionId} session={session} commands={commands} />
         ))}
     </>
   );
@@ -192,11 +197,11 @@ function SessionGroup({
 export function SessionRow({
   session,
   flat,
-  actions,
+  commands,
 }: {
   session: TaskSessionInfo;
   flat?: boolean;
-  actions: TaskManagerActions;
+  commands: TaskManagerCommands;
 }) {
   const [open, setOpen] = useState(false);
   const words = S.tasks;
@@ -212,7 +217,7 @@ export function SessionRow({
   const toggleProcesses = () => {
     setOpen((prev) => {
       const next = !prev;
-      if (next) actions.refresh();
+      if (next) commands.refresh();
       return next;
     });
   };
@@ -231,12 +236,12 @@ export function SessionRow({
               <MenuItem
                 glyph={ICONS.bubbleLines}
                 label={words.openSession}
-                onSelect={run(() => actions.openSession(session.sessionId))}
+                onSelect={run(() => openSessionRoute(session.sessionId))}
               />
               <MenuItem
                 glyph={ICONS.externalLink}
                 label={words.openInNewTab}
-                onSelect={run(() => actions.openSessionInNewTab(session.sessionId))}
+                onSelect={run(() => openSessionTab(session.sessionId))}
               />
               {hasProcesses && (
                 <MenuItem
@@ -249,14 +254,14 @@ export function SessionRow({
               <MenuItem
                 glyph={ICONS.copy}
                 label={words.copySessionId}
-                onSelect={run(() => actions.copyText(session.sessionId, words.copiedSessionId))}
+                onSelect={run(() => copyToClipboard(session.sessionId, words.copiedSessionId))}
               />
               <MenuSeparator />
               <MenuItem
                 glyph={ICONS.archive}
                 label={words.killSession}
                 danger
-                onSelect={run(() => actions.killSession(session.sessionId))}
+                onSelect={run(() => commands.killSession(session.sessionId))}
               />
             </>
           );
@@ -287,7 +292,7 @@ export function SessionRow({
                   data-session-id={session.sessionId}
                   onClick={() => {
                     if (target.consumeLongPressClick()) return;
-                    actions.openSession(session.sessionId);
+                    openSessionRoute(session.sessionId);
                   }}
                   className={styles.cellBtn}
                 >
@@ -322,7 +327,7 @@ export function SessionRow({
             key={process.id}
             sessionId={session.sessionId}
             process={process}
-            actions={actions}
+            commands={commands}
           />
         ))}
     </>
@@ -333,11 +338,11 @@ export function SessionRow({
 function ProcessRow({
   sessionId,
   process,
-  actions,
+  commands,
 }: {
   sessionId: string;
   process: TaskProcessInfo;
-  actions: TaskManagerActions;
+  commands: TaskManagerCommands;
 }) {
   const words = S.tasks;
   const status =
@@ -378,12 +383,12 @@ function ProcessRow({
                 <MenuItem
                   glyph={ICONS.bubbleLines}
                   label={words.openSession}
-                  onSelect={run(() => actions.openSession(subagentSessionId))}
+                  onSelect={run(() => openSessionRoute(subagentSessionId))}
                 />
                 <MenuItem
                   glyph={ICONS.externalLink}
                   label={words.openInNewTab}
-                  onSelect={run(() => actions.openSessionInNewTab(subagentSessionId))}
+                  onSelect={run(() => openSessionTab(subagentSessionId))}
                 />
                 <MenuSeparator />
               </>
@@ -395,7 +400,7 @@ function ProcessRow({
                   glyph={item.glyph}
                   label={item.label}
                   danger={item.danger}
-                  onSelect={run(() => actions.signalProcess(sessionId, process.id, item.signal))}
+                  onSelect={run(() => commands.signalProcess(sessionId, process.id, item.signal))}
                 />
               ))
             ) : (
@@ -403,20 +408,20 @@ function ProcessRow({
                 glyph={ICONS.trash}
                 label={words.removeExitedProcess}
                 danger
-                onSelect={run(() => actions.signalProcess(sessionId, process.id, "SIGTERM", true))}
+                onSelect={run(() => commands.signalProcess(sessionId, process.id, "SIGTERM", true))}
               />
             )}
             <MenuSeparator />
             <MenuItem
               glyph={ICONS.copy}
               label={words.copyProcessCommand}
-              onSelect={run(() => actions.copyText(display.code, words.copiedProcessCommand))}
+              onSelect={run(() => copyToClipboard(display.code, words.copiedProcessCommand))}
             />
             {process.pid !== null && (
               <MenuItem
                 glyph={ICONS.hash}
                 label={words.copyProcessPid}
-                onSelect={run(() => actions.copyText(String(process.pid), words.copiedProcessPid))}
+                onSelect={run(() => copyToClipboard(String(process.pid), words.copiedProcessPid))}
               />
             )}
           </>
@@ -458,7 +463,7 @@ function ProcessRow({
                     type="button"
                     onClick={() => {
                       if (target.consumeLongPressClick()) return;
-                      actions.openSession(subagentSessionId);
+                      openSessionRoute(subagentSessionId);
                     }}
                     className={styles.cellBtn}
                   >

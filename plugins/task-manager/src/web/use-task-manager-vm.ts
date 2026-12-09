@@ -1,9 +1,6 @@
 /**
- * Task Manager ViewModel (`useTaskManagerVm`): the single owner of server I/O, SSE subscription,
- * active polling, and imperative commands (navigation, clipboard, session kill, process signals).
- *
- * Keeps `task-manager-page.tsx` a pure presentational Semantic HTML view with zero API or side-
- * effect imports.
+ * Task Manager ViewModel (`useTaskManagerVm`): owns server I/O, SSE subscription, active polling,
+ * and server write commands (`killSession`, `signalProcess`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toastSuccess } from "@prismshadow/penguin-ui";
@@ -35,11 +32,25 @@ interface Loaded {
   error: string | null;
 }
 
-export interface TaskManagerActions {
+export function openSessionRoute(sessionId: string): void {
+  navigate(sessionChatPath(sessionId));
+}
+
+export function openSessionTab(sessionId: string): void {
+  if (typeof window !== "undefined") {
+    window.open(sessionChatPath(sessionId), "_blank", "noopener,noreferrer");
+  }
+}
+
+export function copyToClipboard(text: string, toastMessage: string): void {
+  if (typeof navigator !== "undefined" && navigator.clipboard !== undefined) {
+    void navigator.clipboard.writeText(text);
+  }
+  toastSuccess(toastMessage);
+}
+
+export interface TaskManagerCommands {
   refresh: () => void;
-  openSession: (sessionId: string) => void;
-  openSessionInNewTab: (sessionId: string) => void;
-  copyText: (text: string, toastMessage: string) => void;
   killSession: (sessionId: string) => void;
   signalProcess: (
     sessionId: string,
@@ -61,7 +72,7 @@ export interface TaskManagerVm {
   expandIdle: () => void;
   collapseIdle: () => void;
   retry: () => void;
-  actions: TaskManagerActions;
+  commands: TaskManagerCommands;
 }
 
 export function useTaskManagerVm(): TaskManagerVm {
@@ -163,23 +174,9 @@ export function useTaskManagerVm(): TaskManagerVm {
     return () => clearInterval(timer);
   }, [active, read]);
 
-  const actions = useMemo<TaskManagerActions>(
+  const commands = useMemo<TaskManagerCommands>(
     () => ({
       refresh: read,
-      openSession: (sessionId) => {
-        navigate(sessionChatPath(sessionId));
-      },
-      openSessionInNewTab: (sessionId) => {
-        if (typeof window !== "undefined") {
-          window.open(sessionChatPath(sessionId), "_blank", "noopener,noreferrer");
-        }
-      },
-      copyText: (text, toastMessage) => {
-        if (typeof navigator !== "undefined" && navigator.clipboard !== undefined) {
-          void navigator.clipboard.writeText(text);
-        }
-        toastSuccess(toastMessage);
-      },
       killSession: (sessionId) => {
         killTaskSession(sessionId)
           .then(() => {
@@ -223,6 +220,6 @@ export function useTaskManagerVm(): TaskManagerVm {
     expandIdle,
     collapseIdle,
     retry: read,
-    actions,
+    commands,
   };
 }

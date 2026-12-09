@@ -189,7 +189,6 @@ export * from "./components/data/stat-chip/stat-chip";
 // section, the fold every disclosure body tweens through, the entity header, list rows,
 // label/value pairs, the log well and the table family.
 export * from "./components/layout/card/card";
-export * from "./components/layout/primitives/primitives";
 export * from "./components/layout/page/page";
 export * from "./components/layout/ruled-section/ruled-section";
 export * from "./components/layout/collapsible-section/collapsible-section";

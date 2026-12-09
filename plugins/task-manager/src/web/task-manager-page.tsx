@@ -1,9 +1,6 @@
 /**
  * Task Manager View (`TaskManagerPage`): page shell, `<dl>` summary bar, shared sortable
  * `<Table>` wrapper, and `<tfoot>` idle-pagination footer.
- *
- * Pure presentational Semantic HTML — all I/O and commands come from `useTaskManagerVm()`, while
- * table rows live in `task-rows.tsx` and pure derivations live in `task-model.ts`.
  */
 import type { ReactNode } from "react";
 import {
@@ -15,12 +12,10 @@ import {
   GlyphIcon,
   ICONS,
   ICON_SIZE,
-  Inline,
   PageFrame,
   PageHeader,
   Segmented,
   Skeleton,
-  Stack,
   Table,
   TableBody,
   TableCell,
@@ -28,23 +23,13 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
-  VisuallyHidden,
 } from "@prismshadow/penguin-ui";
 import { S } from "./strings";
 import { formatCost, formatTokens } from "./task-format";
-import {
-  compareSessions,
-  compareSessionsBySort,
-  type SortDir,
-  type SortKey,
-  type SortState,
-} from "./task-model";
+import type { SortKey, SortState } from "./task-model";
 import { AppGroup, DirectSessionsGroup, SessionRow } from "./task-rows";
 import { useTaskManagerVm } from "./use-task-manager-vm";
 import styles from "./task-manager-page.module.css";
-
-export { compareSessions, compareSessionsBySort };
-export type { SortDir, SortKey, SortState };
 
 interface FooterControls {
   remainingIdleCount: number;
@@ -52,7 +37,6 @@ interface FooterControls {
   loadingMore: boolean;
   onExpandIdle: () => void;
   onCollapseIdle: () => void;
-  flat?: boolean;
 }
 
 export function TaskManagerPage() {
@@ -85,11 +69,11 @@ export function TaskManagerPage() {
             }
           />
         ) : (
-          <Stack gap="sm" aria-busy>
-            <VisuallyHidden>{words.loading}</VisuallyHidden>
-            <Skeleton size="bar" />
-            <Skeleton size="panel" />
-          </Stack>
+          <div className={styles.stackSm} aria-busy>
+            <span className={styles.srOnly}>{words.loading}</span>
+            <Skeleton className={styles.skeletonBar} />
+            <Skeleton className={styles.skeletonPanel} />
+          </div>
         )}
       </PageFrame>
     );
@@ -105,17 +89,17 @@ export function TaskManagerPage() {
   return (
     <PageFrame width="xl">
       <PageHeader title={words.title} info={words.info} actions={viewSwitcher} />
-      <Stack gap="md">
+      <div className={styles.stackMd}>
         <Card as="section" padding="sm" aria-label={words.machine}>
           <div className={styles.summaryBar}>
-            <Inline wrap align="center" gap="sm">
-              <GlyphIcon d={ICONS.server} size={ICON_SIZE.inlineGlyph} tone="muted" />
+            <div className={styles.inlineLead}>
+              <GlyphIcon d={ICONS.server} size={ICON_SIZE.inlineGlyph} className={styles.muted} />
               <span className={styles.muted}>{words.machine}</span>
               <code className={styles.summaryValue}>{tree.machine}</code>
               <span className={styles.subtle}>
                 {words.machineSummary(tree.users.length, summary.appCount)}
               </span>
-            </Inline>
+            </div>
             <dl className={styles.summaryList}>
               <div className={styles.summaryItem}>
                 <dt>{words.totalTokens}</dt>
@@ -155,8 +139,12 @@ export function TaskManagerPage() {
             sort={vm.sort}
             onSort={vm.onSort}
             header={
-              <Inline align="center" gap="sm">
-                <GlyphIcon d={ICONS.bubbleLines} size={ICON_SIZE.inlineGlyph} tone="muted" />
+              <span className={styles.inlineLead}>
+                <GlyphIcon
+                  d={ICONS.bubbleLines}
+                  size={ICON_SIZE.inlineGlyph}
+                  className={styles.muted}
+                />
                 <strong className={styles.tableTitle}>{words.sessionCount}</strong>
                 <span className={styles.subtle}>
                   (
@@ -167,21 +155,20 @@ export function TaskManagerPage() {
                   )}
                   )
                 </span>
-              </Inline>
+              </span>
             }
             footer={{
               ...footerBase,
               remainingIdleCount: summary.remainingIdleCount,
               canCollapseIdle: summary.canCollapseIdle,
-              flat: true,
             }}
           >
             {summary.allShownSessions.map((session) => (
-              <SessionRow key={session.sessionId} session={session} flat actions={vm.actions} />
+              <SessionRow key={session.sessionId} session={session} flat commands={vm.commands} />
             ))}
           </TaskTable>
         ) : (
-          <Stack gap="md">
+          <div className={styles.stackMd}>
             {tree.users.map((user, index) => {
               const count =
                 user.apps.reduce((n, app) => n + app.sessions.length, 0) + user.sessions.length;
@@ -193,13 +180,17 @@ export function TaskManagerPage() {
                   sort={vm.sort}
                   onSort={vm.onSort}
                   header={
-                    <Inline align="center" gap="sm">
-                      <GlyphIcon d={ICONS.user} size={ICON_SIZE.inlineGlyph} tone="muted" />
+                    <span className={styles.inlineLead}>
+                      <GlyphIcon
+                        d={ICONS.user}
+                        size={ICON_SIZE.inlineGlyph}
+                        className={styles.muted}
+                      />
                       <code className={styles.muted}>{tree.machine}</code>
                       <span className={styles.subtle}>&gt;</span>
                       <strong className={styles.monoStrong}>{user.userId}</strong>
                       <span className={styles.subtle}>({words.userSessions(count)})</span>
-                    </Inline>
+                    </span>
                   }
                   footer={{
                     ...footerBase,
@@ -212,22 +203,22 @@ export function TaskManagerPage() {
                       key={`${app.projectId}/${app.agentId}/${app.pageId}`}
                       app={app}
                       sort={vm.sort}
-                      actions={vm.actions}
+                      commands={vm.commands}
                     />
                   ))}
                   {user.sessions.length > 0 && (
                     <DirectSessionsGroup
                       sessions={user.sessions}
                       sort={vm.sort}
-                      actions={vm.actions}
+                      commands={vm.commands}
                     />
                   )}
                 </TaskTable>
               );
             })}
-          </Stack>
+          </div>
         )}
-      </Stack>
+      </div>
     </PageFrame>
   );
 }
