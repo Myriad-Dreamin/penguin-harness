@@ -1,18 +1,11 @@
 /**
- * The Task Manager page: what runs right now, read from `/api/me/tasks` and kept live from the
- * user event stream (`/api/events`).
+ * Task Manager View (`TaskManagerPage`): pure Semantic-First HTML presentation (`<table>`,
+ * `<th scope="col" aria-sort>`, `<tfoot>`, `<dl>`, `<code>`, `<strong>`, `<button>`).
  *
- * Supports two views, defaulting to `flat`:
- * - `flat`: running/compacting sessions first, followed by the most recent idle sessions (5 by
- *   default, loaded on demand from `/api/me/tasks?idleLimit=…`).
- * - `tree`: grouped as `machine > user` → `app / direct sessions` → `session` → `process`.
- *
- * Clicking column headers (`Status`, `Tokens`, `CPU`, `Memory`) sorts sessions; clicking a session
- * row navigates to `/chat/<sessionId>`; right-clicking (or Shift+F10 / long press) opens the
- * session context menu; clicking the process toggle expands or folds its active tool calls and
- * background commands.
+ * Holds no API calls, SSE subscriptions, or imperative side effects — all state and commands come
+ * from `useTaskManagerVm()`, while pure sorting and aggregation live in `task-model.ts`.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   Button,
   Card,
@@ -41,255 +34,44 @@ import {
   TableHeaderCell,
   TableRow,
   VisuallyHidden,
-  toastSuccess,
 } from "@prismshadow/penguin-ui";
-import {
-  apiErrorText,
-  formatBytes,
-  navigate,
-  subscribeUserEvents,
-  toastApiError,
-} from "@prismshadow/penguin-web-plugin";
+import { formatBytes } from "@prismshadow/penguin-web-plugin";
 import type {
   TaskAppInfo,
   TaskProcessInfo,
-  TaskProcessSignal,
   TaskSessionInfo,
   TaskTokens,
-  TaskTreeResponse,
   TaskUserInfo,
 } from "../types";
-import { getTaskTree, killTaskSession, signalTaskProcess } from "./api";
 import { S } from "./strings";
-import { formatCost, formatCpu, formatMemory, formatTokens, touchesTaskTree } from "./task-format";
+import { formatCost, formatCpu, formatMemory, formatTokens } from "./task-format";
+import {
+  compareSessions,
+  compareSessionsBySort,
+  formatProcessDisplay,
+  shortSessionId,
+  subagentSessionIdOf,
+  sumSessionResources,
+  sumSessionTokens,
+  type SortDir,
+  type SortKey,
+  type SortState,
+} from "./task-model";
+import { useTaskManagerVm, type TaskManagerActions } from "./use-task-manager-vm";
 import styles from "./task-manager-page.module.css";
 
-const DEFAULT_IDLE_LIMIT = 5;
-const IDLE_LIMIT_STEP = 10;
-
-type ViewMode = "flat" | "tree";
-export type SortKey = "status" | "tokens" | "cpu" | "memory";
-export type SortDir = "desc" | "asc";
-
-export interface SortState {
-  key: SortKey;
-  dir: SortDir;
-}
-
-/** What the page holds while it reads, and what it shows when the first read fails. */
-interface Loaded {
-  /** The last answer; null until the first one lands. */
-  tree: TaskTreeResponse | null;
-  error: string | null;
-}
-
-/** Sums the Token totals of a slice of Sessions (used for a user's direct-sessions group). */
-function sumSessionTokens(sessions: readonly TaskSessionInfo[]): TaskTokens {
-  return {
-    cacheRead: sessions.reduce((n, s) => n + s.tokens.cacheRead, 0),
-    cacheWrite: sessions.reduce((n, s) => n + s.tokens.cacheWrite, 0),
-    output: sessions.reduce((n, s) => n + s.tokens.output, 0),
-    total: sessions.reduce((n, s) => n + s.tokens.total, 0),
-    requests: sessions.reduce((n, s) => n + s.tokens.requests, 0),
-    cost: sessions.every((s) => s.tokens.cost !== null)
-      ? sessions.reduce((n, s) => n + (s.tokens.cost ?? 0), 0)
-      : null,
-  };
-}
-
-/** Sums measured CPU and memory across a slice of Sessions when at least one has a reading. */
-function sumSessionResources(sessions: readonly TaskSessionInfo[]): {
-  cpu: number | null;
-  memory: number | null;
-} {
-  const hasCpu = sessions.some((s) => s.cpu !== null);
-  const hasMemory = sessions.some((s) => s.memory !== null);
-  return {
-    cpu: hasCpu ? sessions.reduce((n, s) => n + (s.cpu ?? 0), 0) : null,
-    memory: hasMemory ? sessions.reduce((n, s) => n + (s.memory ?? 0), 0) : null,
-  };
-}
-
-/** Short tail of a session id (`session-2026-11-25-16-15-22-9efce196` → `9efce196`). */
-function shortSessionId(sessionId: string): string {
-  const dash = sessionId.lastIndexOf("-");
-  return dash >= 0 && dash < sessionId.length - 1 ? sessionId.slice(dash + 1) : sessionId;
-}
-
-/** Default monitor order: running/compacting first, then most recently active. */
-export function compareSessions(a: TaskSessionInfo, b: TaskSessionInfo): number {
-  const rank = (s: TaskSessionInfo): number =>
-    s.status === "running" ? 0 : s.status === "compacting" ? 1 : 2;
-  return (
-    rank(a) - rank(b) ||
-    b.lastActiveAt.localeCompare(a.lastActiveAt) ||
-    a.sessionId.localeCompare(b.sessionId)
-  );
-}
-
-/** Compares two sessions according to the active column sort, falling back to `compareSessions`. */
-export function compareSessionsBySort(
-  a: TaskSessionInfo,
-  b: TaskSessionInfo,
-  sort: SortState,
-): number {
-  const rank = (s: TaskSessionInfo): number =>
-    s.status === "running" ? 0 : s.status === "compacting" ? 1 : 2;
-  if (sort.key === "status") {
-    const diff = sort.dir === "desc" ? rank(a) - rank(b) : rank(b) - rank(a);
-    if (diff !== 0) return diff;
-    return sort.dir === "desc"
-      ? b.lastActiveAt.localeCompare(a.lastActiveAt) || a.sessionId.localeCompare(b.sessionId)
-      : a.lastActiveAt.localeCompare(b.lastActiveAt) || a.sessionId.localeCompare(b.sessionId);
-  }
-  if (sort.key === "tokens") {
-    const diff =
-      sort.dir === "desc" ? b.tokens.total - a.tokens.total : a.tokens.total - b.tokens.total;
-    return diff !== 0 ? diff : compareSessions(a, b);
-  }
-  if (sort.key === "cpu") {
-    if (a.cpu === null && b.cpu === null) return compareSessions(a, b);
-    if (a.cpu === null) return 1;
-    if (b.cpu === null) return -1;
-    const diff = sort.dir === "desc" ? b.cpu - a.cpu : a.cpu - b.cpu;
-    return diff !== 0 ? diff : compareSessions(a, b);
-  }
-  if (a.memory === null && b.memory === null) return compareSessions(a, b);
-  if (a.memory === null) return 1;
-  if (b.memory === null) return -1;
-  const diff = sort.dir === "desc" ? b.memory - a.memory : a.memory - b.memory;
-  return diff !== 0 ? diff : compareSessions(a, b);
-}
-
-/**
- * The page's state: read on mount (with `idleLimit = 5` by default) and whenever the user event
- * stream announces a Session or Workbench change. Expanding idle sessions raises `idleLimit` and
- * fetches the next slice from the server on demand.
- */
-function useTaskTree(): Loaded & {
-  idleLimit: number;
-  loadingMore: boolean;
-  retry: () => void;
-  expandIdle: () => void;
-  collapseIdle: () => void;
-} {
-  const [state, setState] = useState<Loaded>({ tree: null, error: null });
-  const [idleLimit, setIdleLimit] = useState(DEFAULT_IDLE_LIMIT);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const idleLimitRef = useRef(idleLimit);
-  idleLimitRef.current = idleLimit;
-  const mounted = useRef(true);
-  const inFlight = useRef(false);
-  const dirty = useRef(false);
-
-  const read = useCallback(() => {
-    if (!mounted.current) return;
-    if (inFlight.current) {
-      dirty.current = true;
-      return;
-    }
-    inFlight.current = true;
-    setState((prev) => (prev.error === null ? prev : { ...prev, error: null }));
-    getTaskTree(idleLimitRef.current)
-      .then((tree) => {
-        if (mounted.current) setState({ tree, error: null });
-      })
-      .catch((err: unknown) => {
-        if (!mounted.current) return;
-        const text = apiErrorText(err);
-        setState((prev) => {
-          if (prev.tree === null) return { tree: null, error: text };
-          toastApiError(err, { text: S.tasks.loadFailed(text) });
-          return prev;
-        });
-      })
-      .finally(() => {
-        inFlight.current = false;
-        if (mounted.current && dirty.current) {
-          dirty.current = false;
-          read();
-        } else if (mounted.current) {
-          setLoadingMore(false);
-        }
-      });
-  }, []);
-
-  const expandIdle = useCallback(() => {
-    const next = idleLimitRef.current + IDLE_LIMIT_STEP;
-    idleLimitRef.current = next;
-    setIdleLimit(next);
-    setLoadingMore(true);
-    read();
-  }, [read]);
-
-  const collapseIdle = useCallback(() => {
-    idleLimitRef.current = DEFAULT_IDLE_LIMIT;
-    setIdleLimit(DEFAULT_IDLE_LIMIT);
-    setLoadingMore(true);
-    read();
-  }, [read]);
-
-  useEffect(() => {
-    mounted.current = true;
-    read();
-    const isPageVisible = () =>
-      typeof document === "undefined" || document.visibilityState !== "hidden";
-    const unsubscribe = subscribeUserEvents((ev) => {
-      if (isPageVisible() && touchesTaskTree(ev)) read();
-    });
-    const onVisibilityChange = () => {
-      if (isPageVisible()) read();
-    };
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", onVisibilityChange);
-    }
-    return () => {
-      mounted.current = false;
-      dirty.current = false;
-      unsubscribe();
-      if (typeof document !== "undefined") {
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-      }
-    };
-  }, [read]);
-
-  const hasActiveSession =
-    state.tree?.users.some(
-      (u) =>
-        u.apps.some((a) => a.sessions.some((s) => s.status !== "idle")) ||
-        u.sessions.some((s) => s.status !== "idle"),
-    ) ?? false;
-
-  useEffect(() => {
-    if (!hasActiveSession) return;
-    const timer = setInterval(() => {
-      if (typeof document === "undefined" || document.visibilityState !== "hidden") {
-        read();
-      }
-    }, 2500);
-    return () => clearInterval(timer);
-  }, [hasActiveSession, read]);
-
-  return { ...state, idleLimit, loadingMore, retry: read, expandIdle, collapseIdle };
-}
+export { compareSessions, compareSessionsBySort };
+export type { SortDir, SortKey, SortState };
 
 export function TaskManagerPage() {
-  const { tree, error, idleLimit, loadingMore, retry, expandIdle, collapseIdle } = useTaskTree();
-  const [viewMode, setViewMode] = useState<ViewMode>("flat");
-  const [sort, setSort] = useState<SortState>({ key: "status", dir: "desc" });
+  const vm = useTaskManagerVm();
   const words = S.tasks;
-
-  const handleSort = useCallback((key: SortKey) => {
-    setSort((prev) =>
-      prev.key === key ? { key, dir: prev.dir === "desc" ? "asc" : "desc" } : { key, dir: "desc" },
-    );
-  }, []);
 
   const viewSwitcher = (
     <Segmented
       cols={2}
-      value={viewMode}
-      onChange={setViewMode}
+      value={vm.viewMode}
+      onChange={vm.setViewMode}
       options={[
         { value: "flat", label: words.viewFlat },
         { value: "tree", label: words.viewTree },
@@ -297,15 +79,15 @@ export function TaskManagerPage() {
     />
   );
 
-  if (tree === null) {
+  if (vm.tree === null || vm.summary === null) {
     return (
       <PageFrame width="xl">
         <PageHeader title={words.title} info={words.info} actions={viewSwitcher} />
-        {error !== null ? (
+        {vm.error !== null ? (
           <EmptyState
-            title={words.loadFailed(error)}
+            title={words.loadFailed(vm.error)}
             action={
-              <Button size="sm" onClick={retry}>
+              <Button size="sm" onClick={vm.retry}>
                 {words.retry}
               </Button>
             }
@@ -321,18 +103,7 @@ export function TaskManagerPage() {
     );
   }
 
-  const allShownSessions = tree.users
-    .flatMap((u) => [...u.apps.flatMap((a) => a.sessions), ...u.sessions])
-    .sort((a, b) => compareSessionsBySort(a, b, sort));
-  const runningCount = allShownSessions.filter((s) => s.status !== "idle").length;
-  const shownIdleCount = allShownSessions.filter((s) => s.status === "idle").length;
-  const idleTotal = tree.idleTotal ?? shownIdleCount;
-  const totalSessionCount = runningCount + idleTotal;
-  const remainingIdleCount = Math.max(0, idleTotal - shownIdleCount);
-  const canCollapseIdle = idleLimit > DEFAULT_IDLE_LIMIT && shownIdleCount > DEFAULT_IDLE_LIMIT;
-
-  const appCount = tree.users.reduce((n, u) => n + u.apps.length, 0);
-  const processCount = allShownSessions.reduce((n, s) => n + s.processes.length, 0);
+  const { tree, summary } = vm;
 
   return (
     <PageFrame width="xl">
@@ -345,7 +116,7 @@ export function TaskManagerPage() {
               <span className={styles.muted}>{words.machine}</span>
               <code className={styles.summaryValue}>{tree.machine}</code>
               <span className={styles.subtle}>
-                {words.machineSummary(tree.users.length, appCount)}
+                {words.machineSummary(tree.users.length, summary.appCount)}
               </span>
             </Inline>
             <dl className={styles.summaryList}>
@@ -369,29 +140,31 @@ export function TaskManagerPage() {
               <div className={styles.summaryItem}>
                 <dt>{words.sessionCount}</dt>
                 <dd>
-                  <strong className={styles.summaryValue}>{totalSessionCount}</strong>
-                  <span className={styles.subtle}>({words.processCount(processCount)})</span>
+                  <strong className={styles.summaryValue}>{summary.totalSessionCount}</strong>
+                  <span className={styles.subtle}>
+                    ({words.processCount(summary.processCount)})
+                  </span>
                 </dd>
               </div>
             </dl>
           </div>
         </Card>
-        {allShownSessions.length === 0 ? (
+        {summary.allShownSessions.length === 0 ? (
           <EmptyState title={words.empty} description={words.emptyHint} />
-        ) : viewMode === "flat" ? (
+        ) : vm.viewMode === "flat" ? (
           <FlatSessionTable
-            sessions={allShownSessions}
-            runningCount={runningCount}
-            shownIdleCount={shownIdleCount}
-            idleTotal={idleTotal}
-            sort={sort}
-            onSort={handleSort}
-            remainingIdleCount={remainingIdleCount}
-            canCollapseIdle={canCollapseIdle}
-            loadingMore={loadingMore}
-            onExpandIdle={expandIdle}
-            onCollapseIdle={collapseIdle}
-            onRefresh={retry}
+            sessions={summary.allShownSessions}
+            runningCount={summary.runningCount}
+            shownIdleCount={summary.shownIdleCount}
+            idleTotal={summary.idleTotal}
+            sort={vm.sort}
+            onSort={vm.onSort}
+            remainingIdleCount={summary.remainingIdleCount}
+            canCollapseIdle={summary.canCollapseIdle}
+            loadingMore={vm.loadingMore}
+            onExpandIdle={vm.expandIdle}
+            onCollapseIdle={vm.collapseIdle}
+            actions={vm.actions}
           />
         ) : (
           <Stack gap="md">
@@ -400,14 +173,16 @@ export function TaskManagerPage() {
                 key={user.userId}
                 machine={tree.machine}
                 user={user}
-                sort={sort}
-                onSort={handleSort}
-                remainingIdleCount={index === tree.users.length - 1 ? remainingIdleCount : 0}
-                canCollapseIdle={index === tree.users.length - 1 ? canCollapseIdle : false}
-                loadingMore={loadingMore}
-                onExpandIdle={expandIdle}
-                onCollapseIdle={collapseIdle}
-                onRefresh={retry}
+                sort={vm.sort}
+                onSort={vm.onSort}
+                remainingIdleCount={
+                  index === tree.users.length - 1 ? summary.remainingIdleCount : 0
+                }
+                canCollapseIdle={index === tree.users.length - 1 ? summary.canCollapseIdle : false}
+                loadingMore={vm.loadingMore}
+                onExpandIdle={vm.expandIdle}
+                onCollapseIdle={vm.collapseIdle}
+                actions={vm.actions}
               />
             ))}
           </Stack>
@@ -417,9 +192,7 @@ export function TaskManagerPage() {
   );
 }
 
-/**
- * Sortable metric `<th scope="col" aria-sort="…">` header cells shared by flat and tree tables.
- */
+/** Sortable metric `<th scope="col" aria-sort="…">` headers shared by flat and tree tables. */
 function MetricSortHeaders({ sort, onSort }: { sort: SortState; onSort: (key: SortKey) => void }) {
   const words = S.tasks;
   const cols: readonly { key: SortKey; label: string }[] = [
@@ -532,7 +305,7 @@ function FlatSessionTable({
   loadingMore,
   onExpandIdle,
   onCollapseIdle,
-  onRefresh,
+  actions,
 }: {
   sessions: readonly TaskSessionInfo[];
   runningCount: number;
@@ -545,7 +318,7 @@ function FlatSessionTable({
   loadingMore: boolean;
   onExpandIdle: () => void;
   onCollapseIdle: () => void;
-  onRefresh: () => void;
+  actions: TaskManagerActions;
 }) {
   const words = S.tasks;
   return (
@@ -564,7 +337,7 @@ function FlatSessionTable({
       </TableHead>
       <TableBody>
         {sessions.map((session) => (
-          <SessionRow key={session.sessionId} session={session} flat onRefresh={onRefresh} />
+          <SessionRow key={session.sessionId} session={session} flat actions={actions} />
         ))}
       </TableBody>
       <IdleMoreFooter
@@ -590,7 +363,7 @@ function UserSection({
   loadingMore,
   onExpandIdle,
   onCollapseIdle,
-  onRefresh,
+  actions,
 }: {
   machine: string;
   user: TaskUserInfo;
@@ -601,7 +374,7 @@ function UserSection({
   loadingMore: boolean;
   onExpandIdle: () => void;
   onCollapseIdle: () => void;
-  onRefresh: () => void;
+  actions: TaskManagerActions;
 }) {
   const words = S.tasks;
   const sessionCount =
@@ -626,11 +399,11 @@ function UserSection({
             key={`${app.projectId}/${app.agentId}/${app.pageId}`}
             app={app}
             sort={sort}
-            onRefresh={onRefresh}
+            actions={actions}
           />
         ))}
         {user.sessions.length > 0 && (
-          <DirectSessionsGroup sessions={user.sessions} sort={sort} onRefresh={onRefresh} />
+          <DirectSessionsGroup sessions={user.sessions} sort={sort} actions={actions} />
         )}
       </TableBody>
       <IdleMoreFooter
@@ -648,11 +421,11 @@ function UserSection({
 function AppGroup({
   app,
   sort,
-  onRefresh,
+  actions,
 }: {
   app: TaskAppInfo;
   sort: SortState;
-  onRefresh: () => void;
+  actions: TaskManagerActions;
 }) {
   const words = S.tasks;
   const resources = sumSessionResources(app.sessions);
@@ -666,7 +439,7 @@ function AppGroup({
       cpu={resources.cpu}
       memory={resources.memory}
       sessions={sortedSessions}
-      onRefresh={onRefresh}
+      actions={actions}
     />
   );
 }
@@ -675,11 +448,11 @@ function AppGroup({
 function DirectSessionsGroup({
   sessions,
   sort,
-  onRefresh,
+  actions,
 }: {
   sessions: readonly TaskSessionInfo[];
   sort: SortState;
-  onRefresh: () => void;
+  actions: TaskManagerActions;
 }) {
   const words = S.tasks;
   const tokens = sumSessionTokens(sessions);
@@ -693,7 +466,7 @@ function DirectSessionsGroup({
       cpu={resources.cpu}
       memory={resources.memory}
       sessions={sortedSessions}
-      onRefresh={onRefresh}
+      actions={actions}
     />
   );
 }
@@ -707,7 +480,7 @@ function SessionGroup({
   cpu,
   memory,
   sessions,
-  onRefresh,
+  actions,
 }: {
   icon: string;
   title: string;
@@ -716,7 +489,7 @@ function SessionGroup({
   cpu: number | null;
   memory: number | null;
   sessions: readonly TaskSessionInfo[];
-  onRefresh: () => void;
+  actions: TaskManagerActions;
 }) {
   const [open, setOpen] = useState(true);
   const words = S.tasks;
@@ -759,26 +532,26 @@ function SessionGroup({
       </TableRow>
       {open &&
         sessions.map((session) => (
-          <SessionRow key={session.sessionId} session={session} onRefresh={onRefresh} />
+          <SessionRow key={session.sessionId} session={session} actions={actions} />
         ))}
     </>
   );
 }
 
+/** Level 3 (`session` row) + optional expanded Level 4 process rows. */
 function SessionRow({
   session,
   flat,
-  onRefresh,
+  actions,
 }: {
   session: TaskSessionInfo;
   flat?: boolean;
-  onRefresh: () => void;
+  actions: TaskManagerActions;
 }) {
   const [open, setOpen] = useState(false);
   const words = S.tasks;
   const hasProcesses = session.processes.length > 0;
   const sessionTitle = session.title ?? words.untitledSession;
-  const sessionPath = `/chat/${encodeURIComponent(session.sessionId)}`;
   const status =
     session.status === "running"
       ? { text: words.running, tone: "success" as const, icon: "running" as const }
@@ -789,31 +562,9 @@ function SessionRow({
   const toggleProcesses = () => {
     setOpen((prev) => {
       const next = !prev;
-      if (next) onRefresh();
+      if (next) actions.refresh();
       return next;
     });
-  };
-
-  const openSession = () => {
-    navigate(sessionPath);
-  };
-
-  const copyId = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard !== undefined) {
-      void navigator.clipboard.writeText(session.sessionId);
-    }
-    toastSuccess(words.copiedSessionId);
-  };
-
-  const handleKillSession = () => {
-    killTaskSession(session.sessionId)
-      .then(() => {
-        toastSuccess(words.killedSession);
-        onRefresh();
-      })
-      .catch((err: unknown) => {
-        toastApiError(err, { text: words.killSessionFailed(apiErrorText(err)) });
-      });
   };
 
   return (
@@ -827,7 +578,7 @@ function SessionRow({
               label={words.openSession}
               onSelect={() => {
                 close();
-                openSession();
+                actions.openSession(session.sessionId);
               }}
             />
             <MenuItem
@@ -835,9 +586,7 @@ function SessionRow({
               label={words.openInNewTab}
               onSelect={() => {
                 close();
-                if (typeof window !== "undefined") {
-                  window.open(sessionPath, "_blank", "noopener,noreferrer");
-                }
+                actions.openSessionInNewTab(session.sessionId);
               }}
             />
             {hasProcesses && (
@@ -856,7 +605,7 @@ function SessionRow({
               label={words.copySessionId}
               onSelect={() => {
                 close();
-                copyId();
+                actions.copyText(session.sessionId, words.copiedSessionId);
               }}
             />
             <MenuSeparator />
@@ -866,7 +615,7 @@ function SessionRow({
               danger
               onSelect={() => {
                 close();
-                handleKillSession();
+                actions.killSession(session.sessionId);
               }}
             />
           </>
@@ -897,7 +646,7 @@ function SessionRow({
                   data-session-id={session.sessionId}
                   onClick={() => {
                     if (target.consumeLongPressClick()) return;
-                    openSession();
+                    actions.openSession(session.sessionId);
                   }}
                   className={styles.cellBtn}
                 >
@@ -939,56 +688,22 @@ function SessionRow({
             key={process.id}
             sessionId={session.sessionId}
             process={process}
-            onRefresh={onRefresh}
+            actions={actions}
           />
         ))}
     </>
   );
 }
 
-function formatProcessDisplay(
-  process: TaskProcessInfo,
-  words: typeof S.tasks,
-): { label: string; code: string; subtitle?: string } {
-  if (process.kind === "background") {
-    return { label: words.background, code: process.name };
-  }
-  const toolLabels: Readonly<Record<string, string>> = {
-    exec_command: words.toolExecCommand,
-    input_command: words.toolInputCommand,
-    read_file: words.toolReadFile,
-    write_file: words.toolWriteFile,
-    edit_file: words.toolEditFile,
-    run_subagent: words.toolRunSubagent,
-    input_subagent: words.toolInputSubagent,
-  };
-  const label = toolLabels[process.name] ?? words.toolCall;
-  if (process.detail !== undefined && process.detail.length > 0) {
-    return {
-      label,
-      code: process.detail,
-      ...(process.description !== undefined &&
-      process.description.length > 0 &&
-      process.description !== process.detail
-        ? { subtitle: process.description }
-        : {}),
-    };
-  }
-  if (process.description !== undefined && process.description.length > 0) {
-    return { label, code: process.description };
-  }
-  return { label, code: process.name };
-}
-
-/** Level 4 (`process [status token cpu memory]`), aligned to the same 4 metric columns. */
+/** Level 4 (`process` row) aligned to the same native `<table>` columns. */
 function ProcessRow({
   sessionId,
   process,
-  onRefresh,
+  actions,
 }: {
   sessionId: string;
   process: TaskProcessInfo;
-  onRefresh: () => void;
+  actions: TaskManagerActions;
 }) {
   const words = S.tasks;
   const status =
@@ -1000,63 +715,21 @@ function ProcessRow({
   const display = formatProcessDisplay(process, words);
   const fullTitle =
     display.subtitle !== undefined ? `${display.code} — ${display.subtitle}` : display.code;
-  const subagentSessionId =
-    process.subagentSessionId !== undefined &&
-    process.subagentSessionId !== null &&
-    process.subagentSessionId.length > 0
-      ? process.subagentSessionId
-      : null;
-  const subagentSessionPath =
-    subagentSessionId !== null ? `/chat/${encodeURIComponent(subagentSessionId)}` : null;
-
-  const openSubagentSession = () => {
-    if (subagentSessionPath !== null) {
-      navigate(subagentSessionPath);
-    }
-  };
-
-  const sendSignal = (signal: TaskProcessSignal, isRemoveExited = false) => {
-    signalTaskProcess(sessionId, process.id, signal)
-      .then(() => {
-        toastSuccess(isRemoveExited ? words.removedExitedProcess : words.sentProcessSignal(signal));
-        onRefresh();
-      })
-      .catch((err: unknown) => {
-        toastApiError(err, { text: words.signalProcessFailed(apiErrorText(err)) });
-      });
-  };
-
-  const copyCommand = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard !== undefined) {
-      void navigator.clipboard.writeText(display.code);
-    }
-    toastSuccess(words.copiedProcessCommand);
-  };
-
-  const copyPid = () => {
-    if (
-      process.pid !== null &&
-      typeof navigator !== "undefined" &&
-      navigator.clipboard !== undefined
-    ) {
-      void navigator.clipboard.writeText(String(process.pid));
-    }
-    toastSuccess(words.copiedProcessPid);
-  };
+  const subagentSessionId = subagentSessionIdOf(process);
 
   return (
     <ContextMenu
       label={display.code}
       items={(close) => (
         <>
-          {subagentSessionPath !== null && (
+          {subagentSessionId !== null && (
             <>
               <MenuItem
                 glyph={ICONS.bubbleLines}
                 label={words.openSession}
                 onSelect={() => {
                   close();
-                  openSubagentSession();
+                  actions.openSession(subagentSessionId);
                 }}
               />
               <MenuItem
@@ -1064,9 +737,7 @@ function ProcessRow({
                 label={words.openInNewTab}
                 onSelect={() => {
                   close();
-                  if (typeof window !== "undefined") {
-                    window.open(subagentSessionPath, "_blank", "noopener,noreferrer");
-                  }
+                  actions.openSessionInNewTab(subagentSessionId);
                 }}
               />
               <MenuSeparator />
@@ -1079,7 +750,7 @@ function ProcessRow({
                 label={words.signalSigterm}
                 onSelect={() => {
                   close();
-                  sendSignal("SIGTERM");
+                  actions.signalProcess(sessionId, process.id, "SIGTERM");
                 }}
               />
               <MenuItem
@@ -1087,7 +758,7 @@ function ProcessRow({
                 label={words.signalSigint}
                 onSelect={() => {
                   close();
-                  sendSignal("SIGINT");
+                  actions.signalProcess(sessionId, process.id, "SIGINT");
                 }}
               />
               <MenuItem
@@ -1095,7 +766,7 @@ function ProcessRow({
                 label={words.signalSighup}
                 onSelect={() => {
                   close();
-                  sendSignal("SIGHUP");
+                  actions.signalProcess(sessionId, process.id, "SIGHUP");
                 }}
               />
               <MenuItem
@@ -1104,7 +775,7 @@ function ProcessRow({
                 danger
                 onSelect={() => {
                   close();
-                  sendSignal("SIGKILL");
+                  actions.signalProcess(sessionId, process.id, "SIGKILL");
                 }}
               />
             </>
@@ -1115,7 +786,7 @@ function ProcessRow({
               danger
               onSelect={() => {
                 close();
-                sendSignal("SIGTERM", true);
+                actions.signalProcess(sessionId, process.id, "SIGTERM", true);
               }}
             />
           )}
@@ -1125,7 +796,7 @@ function ProcessRow({
             label={words.copyProcessCommand}
             onSelect={() => {
               close();
-              copyCommand();
+              actions.copyText(display.code, words.copiedProcessCommand);
             }}
           />
           {process.pid !== null && (
@@ -1134,7 +805,7 @@ function ProcessRow({
               label={words.copyProcessPid}
               onSelect={() => {
                 close();
-                copyPid();
+                actions.copyText(String(process.pid), words.copiedProcessPid);
               }}
             />
           )}
@@ -1176,7 +847,7 @@ function ProcessRow({
                     type="button"
                     onClick={() => {
                       if (target.consumeLongPressClick()) return;
-                      openSubagentSession();
+                      actions.openSession(subagentSessionId);
                     }}
                     className={styles.cellBtn}
                   >
