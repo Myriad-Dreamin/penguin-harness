@@ -18,12 +18,24 @@ import type { ReactNode } from "react";
  * (wallpaper.css): a block stands in for words, and a solid grey slab would lay a box over the
  * image the words never cover.
  */
-export function Skeleton({ className }: { className?: string }) {
+const SKELETON_SIZE = {
+  line: "h-4 w-full",
+  bar: "h-12 w-full",
+  panel: "h-32 w-full",
+} as const;
+
+export function Skeleton({
+  size = "line",
+  className,
+}: {
+  size?: keyof typeof SKELETON_SIZE;
+  className?: string;
+}) {
   return (
     <div
       aria-hidden
       data-skeleton=""
-      className={`rounded-sm bg-line ${className ?? "h-4 w-full"}`}
+      className={`rounded-sm bg-line ${className ?? SKELETON_SIZE[size]}`}
     />
   );
 }

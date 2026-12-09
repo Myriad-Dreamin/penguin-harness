@@ -91,3 +91,8 @@ export function Inline({
     </Tag>
   );
 }
+
+/** Renders content only for assistive technologies while keeping it visually hidden. */
+export function VisuallyHidden({ children }: { children: ReactNode }) {
+  return <span className="layout-sr-only">{children}</span>;
+}
