@@ -9,6 +9,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFoot,
   TableHead,
   TableHeaderCell,
   TableRow,
@@ -66,5 +67,37 @@ describe("Table", () => {
   it("tightens header and cells together in the small density", () => {
     const html = table({ size: "sm" });
     expect(html).toMatch(/<th scope="col" /);
+  });
+
+  it("writes aria-sort on sortable headers and renders a semantic tfoot", () => {
+    const html = renderStatic(
+      createElement(
+        Table,
+        null,
+        createElement(
+          TableHead,
+          null,
+          createElement(
+            TableHeaderCell,
+            { align: "right", sort: "desc", onSort: () => undefined, sortTestId: "sort-cost" },
+            "Cost",
+          ),
+          createElement(
+            TableHeaderCell,
+            { align: "right", sort: "none", onSort: () => undefined },
+            "Name",
+          ),
+        ),
+        createElement(
+          TableFoot,
+          null,
+          createElement(TableRow, null, createElement(TableCell, { colSpan: 2 }, "Footer")),
+        ),
+      ),
+    );
+    expect(html).toContain('aria-sort="descending"');
+    expect(html).toContain('aria-sort="none"');
+    expect(html).toContain('data-testid="sort-cost"');
+    expect(html).toContain("<tfoot");
   });
 });

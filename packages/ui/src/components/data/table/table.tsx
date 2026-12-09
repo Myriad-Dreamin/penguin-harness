@@ -24,12 +24,14 @@ import { createContext, useContext } from "react";
 import type {
   HTMLAttributes,
   ReactNode,
+  Ref,
   TableHTMLAttributes,
   TdHTMLAttributes,
   ThHTMLAttributes,
 } from "react";
 
 export type TableSize = "sm" | "md";
+export type TableSortDirection = "asc" | "desc" | "none";
 
 interface TableContextValue {
   size: TableSize;
@@ -111,44 +113,102 @@ const ALIGN: Record<TableAlign, string> = {
   right: "text-right",
 };
 
+const ARIA_SORT: Record<TableSortDirection, "ascending" | "descending" | "none"> = {
+  asc: "ascending",
+  desc: "descending",
+  none: "none",
+};
+
 export interface TableHeaderCellProps extends ThHTMLAttributes<HTMLTableCellElement> {
   align?: TableAlign;
+  /** Current sort direction of this column; sets WAI-ARIA `aria-sort` on `<th>`. */
+  sort?: TableSortDirection;
+  /** Makes the column header a native sort `<button>` inside `<th>`. */
+  onSort?: () => void;
+  /** Test id placed on the inner sort button when `onSort` is provided. */
+  sortTestId?: string;
   children?: ReactNode;
 }
 
 /** A column's name. Headers never wrap; an empty one heads an actions column. */
 export function TableHeaderCell({
   align = "left",
+  sort,
+  onSort,
+  sortTestId,
   className = "",
   children,
   ...rest
 }: TableHeaderCellProps) {
   const { size } = useContext(TableContext);
+  const active = sort === "asc" || sort === "desc";
   return (
     <th
       scope="col"
+      aria-sort={sort !== undefined ? ARIA_SORT[sort] : rest["aria-sort"]}
       {...rest}
       className={`${CELL[size]} whitespace-nowrap font-medium ${ALIGN[align]} ${className}`}
     >
-      {children}
+      {onSort !== undefined ? (
+        <button
+          type="button"
+          data-testid={sortTestId}
+          data-active={active ? "true" : undefined}
+          onClick={onSort}
+          className={`inline-flex cursor-pointer select-none items-center gap-1 transition-colors duration-150 hover:text-fg ${
+            align === "right" ? "justify-end" : align === "center" ? "justify-center" : ""
+          } ${active ? "font-semibold text-fg" : "text-fg-muted"}`}
+        >
+          <span>{children}</span>
+          {active && (
+            <span aria-hidden className="font-mono leading-none">
+              {sort === "desc" ? "↓" : "↑"}
+            </span>
+          )}
+        </button>
+      ) : (
+        children
+      )}
     </th>
   );
 }
 
-export function TableBody({ children }: { children?: ReactNode }) {
-  return <tbody>{children}</tbody>;
+export function TableBody({
+  children,
+  ...rest
+}: HTMLAttributes<HTMLTableSectionElement> & { children?: ReactNode }) {
+  return <tbody {...rest}>{children}</tbody>;
 }
 
-/** A body row: ruled off from the next, lighter under the pointer. */
-export function TableRow({
+/** Optional footer group (`<tfoot>`) for summary totals or load-more controls. */
+export function TableFoot({
   className = "",
   children,
   ...rest
-}: HTMLAttributes<HTMLTableRowElement> & { children?: ReactNode }) {
+}: HTMLAttributes<HTMLTableSectionElement> & { children?: ReactNode }) {
+  return (
+    <tfoot {...rest} className={`border-t border-line-muted ${className}`}>
+      {children}
+    </tfoot>
+  );
+}
+
+export interface TableRowProps extends HTMLAttributes<HTMLTableRowElement> {
+  ref?: Ref<HTMLTableRowElement>;
+  /** Subtle muted surface for nested or secondary rows. */
+  muted?: boolean;
+  children?: ReactNode;
+}
+
+/** A body row: ruled off from the next, lighter under the pointer. */
+export function TableRow({ ref, muted = false, className = "", children, ...rest }: TableRowProps) {
   return (
     <tr
+      ref={ref}
       {...rest}
-      className={`border-b border-line-muted transition-colors duration-150 last:border-b-0 hover:bg-control-hover ${rest.onClick !== undefined ? "cursor-default " : ""}${className}`}
+      className={`border-b border-line-muted transition-colors duration-150 last:border-b-0 hover:bg-control-hover ${
+        muted ? "bg-surface-muted " : ""
+      }${rest.onClick !== undefined ? "cursor-default " : ""}${className}`}
     >
       {children}
     </tr>

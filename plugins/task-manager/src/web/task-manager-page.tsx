@@ -17,6 +17,7 @@ import {
   Button,
   Card,
   Chevron,
+  ChevronFlip,
   ContextMenu,
   EmptyState,
   GlyphIcon,
@@ -32,19 +33,17 @@ import {
   Skeleton,
   Stack,
   StatusIcon,
+  Table,
+  TableBody,
+  TableCell,
+  TableFoot,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
   Text,
-  TreeTable,
-  TreeTableFold,
-  TreeTableFooterRow,
-  TreeTableHead,
-  TreeTableMetricCell,
-  TreeTableMetrics,
-  TreeTableRow,
-  TreeTableSortButton,
   VisuallyHidden,
   toastSuccess,
 } from "@prismshadow/penguin-ui";
-import type { TreeTableColumnSize } from "@prismshadow/penguin-ui";
 import {
   apiErrorText,
   formatBytes,
@@ -77,11 +76,6 @@ export interface SortState {
   key: SortKey;
   dir: SortDir;
 }
-
-const COL_STATUS: TreeTableColumnSize = "md";
-const COL_TOKENS: TreeTableColumnSize = "lg";
-const COL_CPU: TreeTableColumnSize = "sm";
-const COL_MEMORY: TreeTableColumnSize = "md";
 
 /** What the page holds while it reads, and what it shows when the first read fails. */
 interface Loaded {
@@ -345,7 +339,7 @@ export function TaskManagerPage() {
     <PageFrame width="xl">
       <PageHeader title={words.title} info={words.info} actions={viewSwitcher} />
       <Stack gap="md">
-        <Card padding="sm">
+        <Card as="section" padding="sm" aria-label={words.machine}>
           <Inline wrap align="center" justify="between" gapX="lg" gapY="sm">
             <Inline wrap align="center" gapX="sm" gapY="xs">
               <GlyphIcon d={ICONS.server} size={ICON_SIZE.inlineGlyph} tone="muted" />
@@ -359,38 +353,54 @@ export function TaskManagerPage() {
                 {words.machineSummary(tree.users.length, appCount)}
               </Text>
             </Inline>
-            <Inline wrap align="center" gapX="lg" gapY="xs" tabular>
-              <Inline align="baseline" gap="xs">
-                <Text as="span" variant="small" tone="muted">
-                  {words.totalTokens}
-                </Text>
-                <Text as="span" variant="body" mono weight="semibold" tone="default">
-                  {formatTokens(tree.tokens.total)}
-                </Text>
-                <Text as="span" variant="small" tone="subtle">
-                  ({words.requestCount(tree.tokens.requests)})
-                </Text>
-              </Inline>
-              <Inline align="baseline" gap="xs">
-                <Text as="span" variant="small" tone="muted">
-                  {words.totalCost}
-                </Text>
-                <Text as="span" variant="body" mono weight="semibold" tone="default">
-                  {formatCost(tree.tokens.cost, words.unmeasured)}
-                </Text>
-              </Inline>
-              <Inline align="baseline" gap="xs">
-                <Text as="span" variant="small" tone="muted">
-                  {words.sessionCount}
-                </Text>
-                <Text as="span" variant="body" mono weight="semibold" tone="default">
-                  {totalSessionCount}
-                </Text>
-                <Text as="span" variant="small" tone="subtle">
-                  ({words.processCount(processCount)})
-                </Text>
-              </Inline>
-            </Inline>
+            <dl className={styles.summaryList}>
+              <div className={styles.summaryItem}>
+                <dt>
+                  <Text as="span" variant="small" tone="muted">
+                    {words.totalTokens}
+                  </Text>
+                </dt>
+                <dd>
+                  <Inline align="baseline" gap="xs">
+                    <Text as="span" variant="body" mono weight="semibold" tone="default">
+                      {formatTokens(tree.tokens.total)}
+                    </Text>
+                    <Text as="span" variant="small" tone="subtle">
+                      ({words.requestCount(tree.tokens.requests)})
+                    </Text>
+                  </Inline>
+                </dd>
+              </div>
+              <div className={styles.summaryItem}>
+                <dt>
+                  <Text as="span" variant="small" tone="muted">
+                    {words.totalCost}
+                  </Text>
+                </dt>
+                <dd>
+                  <Text as="span" variant="body" mono weight="semibold" tone="default">
+                    {formatCost(tree.tokens.cost, words.unmeasured)}
+                  </Text>
+                </dd>
+              </div>
+              <div className={styles.summaryItem}>
+                <dt>
+                  <Text as="span" variant="small" tone="muted">
+                    {words.sessionCount}
+                  </Text>
+                </dt>
+                <dd>
+                  <Inline align="baseline" gap="xs">
+                    <Text as="span" variant="body" mono weight="semibold" tone="default">
+                      {totalSessionCount}
+                    </Text>
+                    <Text as="span" variant="small" tone="subtle">
+                      ({words.processCount(processCount)})
+                    </Text>
+                  </Inline>
+                </dd>
+              </div>
+            </dl>
           </Inline>
         </Card>
         {allShownSessions.length === 0 ? (
@@ -435,40 +445,35 @@ export function TaskManagerPage() {
 }
 
 /**
- * Clickable metric column headers (`Status`, `Tokens`, `CPU`, `Memory`) shared by the flat and
- * tree tables. Each button keeps the exact column width class so header and body cells stay
- * right-aligned across desktop and mobile viewports.
+ * Sortable metric `<th scope="col" aria-sort="…">` header cells shared by flat and tree tables.
  */
 function MetricSortHeaders({ sort, onSort }: { sort: SortState; onSort: (key: SortKey) => void }) {
   const words = S.tasks;
-  const cols: readonly { key: SortKey; label: string; size: TreeTableColumnSize }[] = [
-    { key: "status", label: words.colStatus, size: COL_STATUS },
-    { key: "tokens", label: words.colTokens, size: COL_TOKENS },
-    { key: "cpu", label: words.colCpu, size: COL_CPU },
-    { key: "memory", label: words.colMemory, size: COL_MEMORY },
+  const cols: readonly { key: SortKey; label: string }[] = [
+    { key: "status", label: words.colStatus },
+    { key: "tokens", label: words.colTokens },
+    { key: "cpu", label: words.colCpu },
+    { key: "memory", label: words.colMemory },
   ];
   return (
-    <TreeTableMetrics>
+    <>
       {cols.map((col) => (
-        <TreeTableSortButton
+        <TableHeaderCell
           key={col.key}
-          size={col.size}
-          label={col.label}
-          active={sort.key === col.key}
-          dir={sort.dir}
-          testId={`sort-${col.key}`}
-          onClick={() => onSort(col.key)}
-        />
+          align="right"
+          sort={sort.key === col.key ? sort.dir : "none"}
+          onSort={() => onSort(col.key)}
+          sortTestId={`sort-${col.key}`}
+        >
+          {col.label}
+        </TableHeaderCell>
       ))}
-    </TreeTableMetrics>
+    </>
   );
 }
 
-/**
- * Trailing clickable row inside the session list (`divide-y divide-line-muted`) for expanding or
- * collapsing additional idle sessions.
- */
-function IdleMoreRow({
+/** Semantic `<tfoot>` trailing row for expanding or collapsing additional idle sessions. */
+function IdleMoreFooter({
   remainingIdleCount,
   canCollapseIdle,
   loadingMore,
@@ -485,49 +490,63 @@ function IdleMoreRow({
 }) {
   const words = S.tasks;
   if (remainingIdleCount <= 0 && !canCollapseIdle) return null;
-  if (remainingIdleCount > 0) {
-    return (
-      <TreeTableFooterRow
-        indent={flat ? 0 : 2}
-        primary={{
-          label: words.showMoreIdle(remainingIdleCount),
-          onClick: onExpandIdle,
-          icon: "down",
-          disabled: loadingMore,
-          testId: "expand-idle-sessions",
-        }}
-        secondary={
-          canCollapseIdle
-            ? {
-                label: words.showLessIdle,
-                onClick: onCollapseIdle,
-                disabled: loadingMore,
-                testId: "collapse-idle-sessions",
-              }
-            : undefined
-        }
-      />
-    );
-  }
   return (
-    <TreeTableFooterRow
-      indent={flat ? 0 : 2}
-      primary={{
-        label: words.showLessIdle,
-        onClick: onCollapseIdle,
-        icon: "up",
-        disabled: loadingMore,
-        testId: "collapse-idle-sessions",
-      }}
-    />
+    <TableFoot>
+      <TableRow>
+        <TableCell colSpan={5}>
+          <div className={styles.footerBar}>
+            {remainingIdleCount > 0 ? (
+              <>
+                <button
+                  type="button"
+                  data-testid="expand-idle-sessions"
+                  disabled={loadingMore}
+                  onClick={onExpandIdle}
+                  className={styles.footerBtn}
+                >
+                  <span
+                    aria-hidden
+                    className={styles.toggleSlot}
+                    data-indent={flat ? undefined : "session"}
+                  >
+                    <Chevron open size={12} />
+                  </span>
+                  <span>{words.showMoreIdle(remainingIdleCount)}</span>
+                </button>
+                {canCollapseIdle && (
+                  <button
+                    type="button"
+                    data-testid="collapse-idle-sessions"
+                    disabled={loadingMore}
+                    onClick={onCollapseIdle}
+                    className={styles.footerSecondary}
+                  >
+                    {words.showLessIdle}
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                data-testid="collapse-idle-sessions"
+                disabled={loadingMore}
+                onClick={onCollapseIdle}
+                className={styles.footerBtn}
+              >
+                <span aria-hidden className={styles.toggleSlot}>
+                  <ChevronFlip up size={12} />
+                </span>
+                <span>{words.showLessIdle}</span>
+              </button>
+            )}
+          </div>
+        </TableCell>
+      </TableRow>
+    </TableFoot>
   );
 }
 
-/**
- * Default flat view: one monitor table with running/compacting sessions at the top, followed by
- * the loaded slice of most recent idle sessions and an inline clickable trailing row for loading
- * more idle sessions.
- */
+/** Default flat view: one semantic `<table>` of sessions with native column alignment. */
 function FlatSessionTable({
   sessions,
   runningCount,
@@ -557,10 +576,10 @@ function FlatSessionTable({
 }) {
   const words = S.tasks;
   return (
-    <TreeTable>
-      <TreeTableHead
-        leading={
-          <>
+    <Table size="md" caption={words.sessionCount}>
+      <TableHead>
+        <TableHeaderCell>
+          <Inline align="center" gap="sm">
             <GlyphIcon d={ICONS.bubbleLines} size={ICON_SIZE.inlineGlyph} tone="muted" />
             <Text as="span" variant="small" weight="semibold" tone="default">
               {words.sessionCount}
@@ -568,31 +587,28 @@ function FlatSessionTable({
             <Text as="span" variant="small" tabular tone="subtle">
               ({words.sessionBreakdown(runningCount, shownIdleCount, idleTotal)})
             </Text>
-          </>
-        }
-        trailing={<MetricSortHeaders sort={sort} onSort={onSort} />}
-      />
-      <Stack divided>
+          </Inline>
+        </TableHeaderCell>
+        <MetricSortHeaders sort={sort} onSort={onSort} />
+      </TableHead>
+      <TableBody>
         {sessions.map((session) => (
           <SessionRow key={session.sessionId} session={session} flat onRefresh={onRefresh} />
         ))}
-        <IdleMoreRow
-          remainingIdleCount={remainingIdleCount}
-          canCollapseIdle={canCollapseIdle}
-          loadingMore={loadingMore}
-          onExpandIdle={onExpandIdle}
-          onCollapseIdle={onCollapseIdle}
-          flat
-        />
-      </Stack>
-    </TreeTable>
+      </TableBody>
+      <IdleMoreFooter
+        remainingIdleCount={remainingIdleCount}
+        canCollapseIdle={canCollapseIdle}
+        loadingMore={loadingMore}
+        onExpandIdle={onExpandIdle}
+        onCollapseIdle={onCollapseIdle}
+        flat
+      />
+    </Table>
   );
 }
 
-/**
- * One `machine > user` tree table: its header row aligns the four `[status, token, cpu, memory]`
- * columns above the user's apps and direct sessions.
- */
+/** Level 1 (`machine > user`): one semantic `<table>` per user, grouped by app/direct sessions. */
 function UserSection({
   machine,
   user,
@@ -620,10 +636,10 @@ function UserSection({
   const sessionCount =
     user.apps.reduce((n, app) => n + app.sessions.length, 0) + user.sessions.length;
   return (
-    <TreeTable>
-      <TreeTableHead
-        leading={
-          <>
+    <Table size="md" caption={`${machine} / ${user.userId}`}>
+      <TableHead>
+        <TableHeaderCell>
+          <Inline align="center" gap="sm">
             <GlyphIcon d={ICONS.user} size={ICON_SIZE.inlineGlyph} tone="muted" />
             <Text as="span" variant="small" mono tone="muted">
               {machine}
@@ -637,11 +653,11 @@ function UserSection({
             <Text as="span" variant="small" tabular tone="subtle">
               ({words.userSessions(sessionCount)})
             </Text>
-          </>
-        }
-        trailing={<MetricSortHeaders sort={sort} onSort={onSort} />}
-      />
-      <Stack divided>
+          </Inline>
+        </TableHeaderCell>
+        <MetricSortHeaders sort={sort} onSort={onSort} />
+      </TableHead>
+      <TableBody>
         {user.apps.map((app) => (
           <AppGroup
             key={`${app.projectId}/${app.agentId}/${app.pageId}`}
@@ -653,15 +669,15 @@ function UserSection({
         {user.sessions.length > 0 && (
           <DirectSessionsGroup sessions={user.sessions} sort={sort} onRefresh={onRefresh} />
         )}
-        <IdleMoreRow
-          remainingIdleCount={remainingIdleCount}
-          canCollapseIdle={canCollapseIdle}
-          loadingMore={loadingMore}
-          onExpandIdle={onExpandIdle}
-          onCollapseIdle={onCollapseIdle}
-        />
-      </Stack>
-    </TreeTable>
+      </TableBody>
+      <IdleMoreFooter
+        remainingIdleCount={remainingIdleCount}
+        canCollapseIdle={canCollapseIdle}
+        loadingMore={loadingMore}
+        onExpandIdle={onExpandIdle}
+        onCollapseIdle={onCollapseIdle}
+      />
+    </Table>
   );
 }
 
@@ -719,7 +735,7 @@ function DirectSessionsGroup({
   );
 }
 
-/** Shared collapsible level-2 group row + folded session list. */
+/** Collapsible group header `<tr>` followed by its session `<tr>` rows inside the same table. */
 function SessionGroup({
   icon,
   title,
@@ -742,68 +758,60 @@ function SessionGroup({
   const [open, setOpen] = useState(true);
   const words = S.tasks;
   return (
-    <div>
-      <TreeTableRow
-        indent={1}
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-        leading={
-          <>
-            <Text as="span" tone="muted" shrink={false}>
-              <Chevron open={open} size={12} />
-            </Text>
-            <GlyphIcon d={icon} size={ICON_SIZE.inlineGlyph} tone="muted" />
-            <Text as="span" variant="small" weight="semibold" tone="default" truncate>
-              {title}
-            </Text>
-            {meta !== undefined && (
-              <Text as="span" variant="small" tone="muted" truncate>
-                {meta}
+    <>
+      <TableRow>
+        <TableCell>
+          <div className={styles.leadCell} data-indent="group">
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen((prev) => !prev)}
+              className={styles.cellBtn}
+            >
+              <Text as="span" tone="muted" shrink={false}>
+                <Chevron open={open} size={12} />
               </Text>
-            )}
-          </>
-        }
-        trailing={
-          <TreeTableMetrics>
-            <TreeTableMetricCell size={COL_STATUS}>
-              <Text as="span" variant="small" tone="subtle">
-                {words.userSessions(sessions.length)}
+              <GlyphIcon d={icon} size={ICON_SIZE.inlineGlyph} tone="muted" />
+              <Text as="span" variant="small" weight="semibold" tone="default" truncate>
+                {title}
               </Text>
-            </TreeTableMetricCell>
-            <TreeTableMetricCell size={COL_TOKENS}>
-              <Text as="span" variant="small" mono tone="muted">
-                {formatTokens(tokens.total)}
-              </Text>
-            </TreeTableMetricCell>
-            <TreeTableMetricCell size={COL_CPU}>
-              <Text as="span" variant="small" mono tone="muted">
-                {formatCpu(cpu, words.unmeasured)}
-              </Text>
-            </TreeTableMetricCell>
-            <TreeTableMetricCell size={COL_MEMORY}>
-              <Text as="span" variant="small" mono tone="muted">
-                {formatMemory(memory, formatBytes, words.unmeasured)}
-              </Text>
-            </TreeTableMetricCell>
-          </TreeTableMetrics>
-        }
-      />
-      <TreeTableFold open={open}>
-        {sessions.map((session) => (
+              {meta !== undefined && (
+                <Text as="span" variant="small" tone="muted" truncate>
+                  {meta}
+                </Text>
+              )}
+            </button>
+          </div>
+        </TableCell>
+        <TableCell align="right" nowrap>
+          <Text as="span" variant="small" tone="subtle">
+            {words.userSessions(sessions.length)}
+          </Text>
+        </TableCell>
+        <TableCell numeric nowrap>
+          <Text as="span" variant="small" mono tone="muted">
+            {formatTokens(tokens.total)}
+          </Text>
+        </TableCell>
+        <TableCell numeric nowrap>
+          <Text as="span" variant="small" mono tone="muted">
+            {formatCpu(cpu, words.unmeasured)}
+          </Text>
+        </TableCell>
+        <TableCell numeric nowrap>
+          <Text as="span" variant="small" mono tone="muted">
+            {formatMemory(memory, formatBytes, words.unmeasured)}
+          </Text>
+        </TableCell>
+      </TableRow>
+      {open &&
+        sessions.map((session) => (
           <SessionRow key={session.sessionId} session={session} onRefresh={onRefresh} />
         ))}
-      </TreeTableFold>
-    </div>
+    </>
   );
 }
 
-/**
- * One session row (`hash title ... Agent (source ...)` on the left, `[status token cpu memory]` on
- * the right):
- * - Single-clicking the row navigates to `/chat/<sessionId>`.
- * - Right-clicking, Shift+F10 or touch long-press opens the session context menu.
- * - When the session has active processes, the leading chevron button toggles the process fold.
- */
 function SessionRow({
   session,
   flat,
@@ -856,7 +864,7 @@ function SessionRow({
   };
 
   return (
-    <div>
+    <>
       <ContextMenu
         label={sessionTitle}
         items={(close) => (
@@ -912,73 +920,76 @@ function SessionRow({
         )}
       >
         {(target) => (
-          <TreeTableRow
-            ref={target.ref}
-            {...target.props}
-            indent={flat ? 0 : 2}
-            wrapLead="wrap"
-            toggle={
-              hasProcesses
-                ? {
-                    open,
-                    onToggle: toggleProcesses,
-                    label: words.toggleProcesses,
-                    testId: "toggle-session-processes",
-                  }
-                : "placeholder"
-            }
-            bodyTestId="task-session-row"
-            bodyAttrs={{ "data-session-id": session.sessionId }}
-            onClick={() => {
-              if (target.consumeLongPressClick()) return;
-              openSession();
-            }}
-            leading={
-              <>
-                <StatusIcon state={status.icon} size="sm" />
-                <Text as="span" variant="small" mono tone="subtle" shrink={false}>
-                  {shortSessionId(session.sessionId)}
-                </Text>
-                <Text as="span" variant="body" weight="medium" tone="default" truncate>
-                  {sessionTitle}
-                </Text>
-                <Text as="span" variant="small" tone="muted" truncate>
-                  {`${session.agentName} (${words.sourceLabel(session.source)})`}
-                </Text>
-                {hasProcesses && (
-                  <Text as="span" variant="small" mono tabular tone="muted" shrink={false}>
-                    [{words.processCount(session.processes.length)}]
-                  </Text>
+          <TableRow ref={target.ref} {...target.props}>
+            <TableCell>
+              <div className={styles.leadCell} data-indent={flat ? undefined : "session"}>
+                {hasProcesses ? (
+                  <button
+                    type="button"
+                    data-testid="toggle-session-processes"
+                    aria-expanded={open}
+                    aria-label={words.toggleProcesses}
+                    data-tooltip={words.toggleProcesses}
+                    onClick={toggleProcesses}
+                    className={styles.toggleBtn}
+                  >
+                    <Chevron open={open} size={12} />
+                  </button>
+                ) : (
+                  <span aria-hidden className={styles.toggleSlot} />
                 )}
-              </>
-            }
-            trailing={
-              <TreeTableMetrics>
-                <TreeTableMetricCell size={COL_STATUS} align="end">
-                  <Pill tone={status.tone}>{status.text}</Pill>
-                </TreeTableMetricCell>
-                <TreeTableMetricCell size={COL_TOKENS}>
-                  <Text as="span" variant="small" mono weight="medium" tone="default">
-                    {formatTokens(session.tokens.total)}
+                <button
+                  type="button"
+                  data-testid="task-session-row"
+                  data-session-id={session.sessionId}
+                  onClick={() => {
+                    if (target.consumeLongPressClick()) return;
+                    openSession();
+                  }}
+                  className={styles.cellBtn}
+                >
+                  <StatusIcon state={status.icon} size="sm" />
+                  <Text as="span" variant="small" mono tone="subtle" shrink={false}>
+                    {shortSessionId(session.sessionId)}
                   </Text>
-                </TreeTableMetricCell>
-                <TreeTableMetricCell size={COL_CPU}>
-                  <Text as="span" variant="small" mono tone="muted">
-                    {formatCpu(session.cpu, words.unmeasured)}
+                  <Text as="span" variant="body" weight="medium" tone="default" truncate>
+                    {sessionTitle}
                   </Text>
-                </TreeTableMetricCell>
-                <TreeTableMetricCell size={COL_MEMORY}>
-                  <Text as="span" variant="small" mono tone="muted">
-                    {formatMemory(session.memory, formatBytes, words.unmeasured)}
+                  <Text as="span" variant="small" tone="muted" truncate>
+                    {`${session.agentName} (${words.sourceLabel(session.source)})`}
                   </Text>
-                </TreeTableMetricCell>
-              </TreeTableMetrics>
-            }
-          />
+                  {hasProcesses && (
+                    <Text as="span" variant="small" mono tabular tone="muted" shrink={false}>
+                      [{words.processCount(session.processes.length)}]
+                    </Text>
+                  )}
+                </button>
+              </div>
+            </TableCell>
+            <TableCell align="right" nowrap>
+              <Pill tone={status.tone}>{status.text}</Pill>
+            </TableCell>
+            <TableCell numeric nowrap>
+              <Text as="span" variant="small" mono weight="medium" tone="default">
+                {formatTokens(session.tokens.total)}
+              </Text>
+            </TableCell>
+            <TableCell numeric nowrap>
+              <Text as="span" variant="small" mono tone="muted">
+                {formatCpu(session.cpu, words.unmeasured)}
+              </Text>
+            </TableCell>
+            <TableCell numeric nowrap>
+              <Text as="span" variant="small" mono tone="muted">
+                {formatMemory(session.memory, formatBytes, words.unmeasured)}
+              </Text>
+            </TableCell>
+          </TableRow>
         )}
       </ContextMenu>
-      <TreeTableFold open={open && hasProcesses} surface="muted">
-        {session.processes.map((process) => (
+      {open &&
+        hasProcesses &&
+        session.processes.map((process) => (
           <ProcessRow
             key={process.id}
             sessionId={session.sessionId}
@@ -986,12 +997,10 @@ function SessionRow({
             onRefresh={onRefresh}
           />
         ))}
-      </TreeTableFold>
-    </div>
+    </>
   );
 }
 
-/** Resolves a human-friendly label, primary target/command and optional description for a process row. */
 function formatProcessDisplay(
   process: TaskProcessInfo,
   words: typeof S.tasks,
@@ -1187,89 +1196,90 @@ function ProcessRow({
         </>
       )}
     >
-      {(target) => (
-        <TreeTableRow
-          ref={target.ref}
-          {...target.props}
-          indent={2}
-          surface="muted"
-          contextMenuCursor
-          onClick={
-            subagentSessionId !== null
-              ? () => {
-                  if (target.consumeLongPressClick()) return;
-                  openSubagentSession();
-                }
-              : undefined
-          }
-          data-testid="task-process-row"
-          data-process-id={process.id}
-          data-subagent-session-id={subagentSessionId ?? undefined}
-          title={fullTitle}
-          leading={
-            <>
-              <StatusIcon state={status.icon} size="xs" />
-              <Text as="span" variant="small" weight="medium" tone="muted" shrink={false}>
-                {display.label}
+      {(target) => {
+        const leadContent = (
+          <>
+            <StatusIcon state={status.icon} size="xs" />
+            <Text as="span" variant="small" weight="medium" tone="muted" shrink={false}>
+              {display.label}
+            </Text>
+            {subagentSessionId !== null && (
+              <Text as="span" variant="small" mono tone="subtle" shrink={false}>
+                {shortSessionId(subagentSessionId)}
               </Text>
-              {subagentSessionId !== null && (
-                <Text as="span" variant="small" mono tone="subtle" shrink={false}>
-                  {shortSessionId(subagentSessionId)}
-                </Text>
-              )}
-              <Text
-                as="code"
-                variant="small"
-                mono
-                tone="default"
-                truncate
-                data-has-subtitle={display.subtitle !== undefined ? "true" : undefined}
-                className={styles.processCode}
-              >
-                {display.code}
+            )}
+            <Text
+              as="code"
+              variant="small"
+              mono
+              tone="default"
+              truncate
+              className={styles.processCode}
+            >
+              {display.code}
+            </Text>
+            {display.subtitle !== undefined && (
+              <Text as="span" variant="small" tone="subtle" truncate>
+                — {display.subtitle}
               </Text>
-              {display.subtitle !== undefined && (
-                <Text
-                  as="span"
-                  variant="small"
-                  tone="subtle"
-                  truncate
-                  className={styles.processSubtitle}
-                >
-                  — {display.subtitle}
-                </Text>
-              )}
-              {process.pid !== null && (
-                <Text as="span" variant="small" mono tone="subtle" shrink={false}>
-                  {words.pid(process.pid)}
-                </Text>
-              )}
-            </>
-          }
-          trailing={
-            <TreeTableMetrics>
-              <TreeTableMetricCell size={COL_STATUS} align="end">
-                <Pill tone={status.tone}>{status.text}</Pill>
-              </TreeTableMetricCell>
-              <TreeTableMetricCell size={COL_TOKENS}>
-                <Text as="span" variant="small" mono tone="subtle">
-                  {words.unmeasured}
-                </Text>
-              </TreeTableMetricCell>
-              <TreeTableMetricCell size={COL_CPU}>
-                <Text as="span" variant="small" mono tone="muted">
-                  {formatCpu(process.cpu, words.unmeasured)}
-                </Text>
-              </TreeTableMetricCell>
-              <TreeTableMetricCell size={COL_MEMORY}>
-                <Text as="span" variant="small" mono tone="muted">
-                  {formatMemory(process.memory, formatBytes, words.unmeasured)}
-                </Text>
-              </TreeTableMetricCell>
-            </TreeTableMetrics>
-          }
-        />
-      )}
+            )}
+            {process.pid !== null && (
+              <Text as="span" variant="small" mono tone="subtle" shrink={false}>
+                {words.pid(process.pid)}
+              </Text>
+            )}
+          </>
+        );
+        return (
+          <TableRow
+            muted
+            ref={target.ref}
+            {...target.props}
+            data-testid="task-process-row"
+            data-process-id={process.id}
+            data-subagent-session-id={subagentSessionId ?? undefined}
+            title={fullTitle}
+            className={styles.processRow}
+          >
+            <TableCell>
+              <div className={styles.leadCell} data-indent="process">
+                {subagentSessionId !== null ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (target.consumeLongPressClick()) return;
+                      openSubagentSession();
+                    }}
+                    className={styles.cellBtn}
+                  >
+                    {leadContent}
+                  </button>
+                ) : (
+                  <div className={styles.cellStatic}>{leadContent}</div>
+                )}
+              </div>
+            </TableCell>
+            <TableCell align="right" nowrap>
+              <Pill tone={status.tone}>{status.text}</Pill>
+            </TableCell>
+            <TableCell numeric nowrap>
+              <Text as="span" variant="small" mono tone="subtle">
+                {words.unmeasured}
+              </Text>
+            </TableCell>
+            <TableCell numeric nowrap>
+              <Text as="span" variant="small" mono tone="muted">
+                {formatCpu(process.cpu, words.unmeasured)}
+              </Text>
+            </TableCell>
+            <TableCell numeric nowrap>
+              <Text as="span" variant="small" mono tone="muted">
+                {formatMemory(process.memory, formatBytes, words.unmeasured)}
+              </Text>
+            </TableCell>
+          </TableRow>
+        );
+      }}
     </ContextMenu>
   );
 }

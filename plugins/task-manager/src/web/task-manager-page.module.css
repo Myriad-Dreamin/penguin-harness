@@ -1,20 +1,151 @@
-/* Task Manager process-command truncation ratio when a subtitle follows the command. */
+/*
+ * Minimal scoped layout styles for the Task Manager semantic table (`<table>`, `<dl>`, `<tfoot>`).
+ * Column alignment and table framing come natively from `@prismshadow/penguin-ui`'s `<Table>`.
+ */
+
+.summaryList {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(var(--ui-space-unit) * 6);
+  row-gap: calc(var(--ui-space-unit) * 1);
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryItem {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--ui-space-unit) * 1);
+}
+
+.summaryItem dd {
+  margin: 0;
+}
+
+.leadCell {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ui-space-unit) * 1.5);
+  min-width: 0;
+}
+
+.leadCell[data-indent="group"] {
+  padding-left: calc(var(--ui-space-unit) * 2);
+}
+
+.leadCell[data-indent="session"] {
+  padding-left: calc(var(--ui-space-unit) * 4);
+}
+
+.leadCell[data-indent="process"] {
+  padding-left: calc(var(--ui-space-unit) * 8);
+}
+
+.toggleSlot,
+.toggleBtn {
+  display: flex;
+  height: calc(var(--ui-space-unit) * 6);
+  width: calc(var(--ui-space-unit) * 6);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggleBtn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-fg-muted);
+  cursor: pointer;
+}
+
+.toggleBtn:hover {
+  background-color: var(--wallpaper-hover-fill, var(--ui-surface-muted));
+  color: var(--ui-fg);
+}
+
+.cellBtn {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0%;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(var(--ui-space-unit) * 2);
+  row-gap: calc(var(--ui-space-unit) * 0.5);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cellStatic {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0%;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(var(--ui-space-unit) * 2);
+  row-gap: calc(var(--ui-space-unit) * 0.5);
+}
+
+.processRow {
+  cursor: context-menu;
+}
 
 .processCode {
-  flex: 1 1 0%;
+  max-width: 24rem;
 }
 
-.processCode[data-has-subtitle="true"] {
-  flex: 0 1 auto;
-  max-width: calc(var(--ui-space-unit) * 48);
+.footerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--ui-space-unit) * 2);
 }
 
-.processSubtitle {
-  flex: 1 1 0%;
+.footerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ui-space-unit) * 2);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: var(--ui-text-small-size);
+  line-height: var(--ui-text-small-lh);
+  font-weight: 500;
+  color: var(--ui-fg-muted);
+  cursor: pointer;
+  transition: color var(--ui-dur-fast);
 }
 
-@container (min-width: 600px) {
-  .processCode[data-has-subtitle="true"] {
-    max-width: 20rem;
-  }
+.footerBtn:hover {
+  color: var(--ui-fg);
+}
+
+.footerBtn:disabled {
+  opacity: 0.5;
+}
+
+.footerSecondary {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: var(--ui-text-small-size);
+  line-height: var(--ui-text-small-lh);
+  color: var(--ui-fg-subtle);
+  cursor: pointer;
+  transition: color var(--ui-dur-fast);
+}
+
+.footerSecondary:hover {
+  color: var(--ui-fg);
+}
+
+.footerSecondary:disabled {
+  opacity: 0.5;
 }

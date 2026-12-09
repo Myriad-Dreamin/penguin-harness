@@ -401,29 +401,3 @@ export type {
 } from "./components/forms/date-time/date-range-field";
 export type { PickerFieldProps } from "./components/forms/date-time/picker-trigger";
 export type { HourCycle } from "./components/forms/date-time/date-locale";
-
-// Responsive hierarchical metric table (container-query aligned columns, foldable groups, footer).
-export {
-  TreeTable,
-  TreeTableFold,
-  TreeTableFooterRow,
-  TreeTableHead,
-  TreeTableMetricCell,
-  TreeTableMetrics,
-  TreeTableRow,
-  TreeTableSortButton,
-} from "./components/data/tree-table/tree-table";
-export type {
-  TreeTableColumnSize,
-  TreeTableFoldProps,
-  TreeTableFooterAction,
-  TreeTableFooterRowProps,
-  TreeTableHeadProps,
-  TreeTableIndent,
-  TreeTableMetricCellProps,
-  TreeTableProps,
-  TreeTableRowProps,
-  TreeTableSortButtonProps,
-  TreeTableSortDir,
-  TreeTableToggleConfig,
-} from "./components/data/tree-table/tree-table";
