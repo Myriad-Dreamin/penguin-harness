@@ -43,12 +43,41 @@ MOCK_PORT=$MOCK_PORT node "$HERE/mock-llm.mjs" &
 MOCK_PID=$!
 
 echo "== start server =="
+# The server runs through a one-line entry beside the data root, not through
+# packages/server/dist/index.js itself: the carried image's lookup keys on the entry's
+# directory being named dist, and once an earlier hot push left a store beside that dist
+# the boot restores the pushed web dist over the tree's own build — the specs then verify
+# a frontend that is not the one under test. The entry module is still the tree's dist
+# build (the shim imports it through PENGUIN_TREE_SERVER_ENTRY and the hash guard below
+# pins that file), only the lookup no longer matches, so every run serves the tree's web
+# dist.
+TREE_ENTRY="$ROOT/packages/server/dist/index.js"
+if [ ! -f "$TREE_ENTRY" ]; then
+  echo "THE SERVER BUILD IS MISSING $TREE_ENTRY"
+  exit 1
+fi
+TREE_ENTRY_HASH="$(sha256sum "$TREE_ENTRY" | cut -d' ' -f1)"
+SERVER_ENTRY="$DATA/server-entry.mjs"
+printf 'import { pathToFileURL } from "node:url";\nawait import(pathToFileURL(process.env.PENGUIN_TREE_SERVER_ENTRY).href);\n' > "$SERVER_ENTRY"
+# Guard 1: the carried-store lookup must not match the entry this run starts — its parent
+# directory must not be named dist.
+if [ "$(basename "$(dirname "$SERVER_ENTRY")")" = "dist" ]; then
+  echo "ENTRY GUARD FAILED: $SERVER_ENTRY still sits in a dist directory"
+  exit 1
+fi
+# Guard 2: the module the shim imports is the tree's dist entry, pinned by hash, so the
+# server under test cannot drift to a stale copy.
+if ! grep -q PENGUIN_TREE_SERVER_ENTRY "$SERVER_ENTRY" || [ -z "$TREE_ENTRY_HASH" ]; then
+  echo "ENTRY GUARD FAILED: the shim does not import the tree entry ($TREE_ENTRY)"
+  exit 1
+fi
+echo "server entry: $SERVER_ENTRY (tree dist entry sha256 $TREE_ENTRY_HASH)"
 # PENGUIN_SEED_ADMIN_PASSWORD pins the otherwise-random seeded admin password to the
 # constant the specs use (ADMIN_PASSWORD in auth.mjs).
 PENGUIN_HOME="$DATA" PORT=$SRV_PORT HOST=127.0.0.1 PENGUIN_WEB_DB="$DATA/web.db" \
   PENGUIN_WEB_DIST="$ROOT/packages/web/dist" \
-  PENGUIN_SEED_ADMIN_PASSWORD=penguin-2026 \
-  node --import "$HERE/mock-penguin-go.mjs" "$ROOT/packages/server/dist/index.js" &
+  PENGUIN_SEED_ADMIN_PASSWORD=penguin-2026 PENGUIN_TREE_SERVER_ENTRY="$TREE_ENTRY" \
+  node --import "$HERE/mock-penguin-go.mjs" "$SERVER_ENTRY" &
 SRV_PID=$!
 
 echo "== wait for server =="
